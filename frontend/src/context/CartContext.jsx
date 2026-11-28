@@ -1,45 +1,129 @@
-import React, { createContext, useContext, useEffect, useMemo, useState } from "react";
+import React, {
+  createContext,
+  useContext,
+  useEffect,
+  useMemo,
+  useState,
+} from "react";
 
 const CartContext = createContext(null);
-const STORAGE_KEY = "shadestyle_cart";
+
+const API_URL = "http://localhost:5000/api/cart";
+const OLD_STORAGE_KEY = "shadestyle_cart";
 
 export const CartProvider = ({ children }) => {
-  const [cart, setCart] = useState(() => {
-    try {
-      const saved = localStorage.getItem(STORAGE_KEY);
-      return saved ? JSON.parse(saved) : [];
-    } catch {
-      return [];
-    }
-  });
+  const [cart, setCart] = useState([]);
+  const [loading, setLoading] = useState(false);
 
+  // Get logged-in user's token
+  const getToken = () => {
+    return localStorage.getItem("token");
+  };
+
+  // Fetch cart from PostgreSQL
+  const fetchCart = async () => {
+    const token = getToken();
+
+    if (!token) {
+      setCart([]);
+      return;
+    }
+
+    try {
+      setLoading(true);
+
+      const response = await fetch(API_URL, {
+        method: "GET",
+        headers: {
+          Authorization: `Bearer ${token}`,
+        },
+      });
+
+      const data = await response.json();
+
+      if (!response.ok) {
+        console.error("Failed to fetch cart:", data);
+        setCart([]);
+        return;
+      }
+
+      setCart(data.cart || []);
+    } catch (error) {
+      console.error("Fetch cart error:", error);
+      setCart([]);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  // Load cart when app starts
   useEffect(() => {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(cart));
-  }, [cart]);
+    // Remove old localStorage cart.
+    // Cart is now user-specific and stored in PostgreSQL.
+    localStorage.removeItem(OLD_STORAGE_KEY);
+
+    fetchCart();
+  }, []);
+
+  // Reload cart after login/logout
+  useEffect(() => {
+    const handleAuthChange = () => {
+      fetchCart();
+    };
+
+    window.addEventListener("authChange", handleAuthChange);
+
+    return () => {
+      window.removeEventListener(
+        "authChange",
+        handleAuthChange
+      );
+    };
+  }, []);
 
   const getProductId = (product) => {
     return product?._id || product?.id;
   };
 
-  const addToCart = (product, quantity = 1, selectedSize = "") => {
+  // ADD TO CART
+  const addToCart = async (
+    product,
+    quantity = 1,
+    selectedSize = ""
+  ) => {
+    const token = getToken();
+
+    if (!token) {
+      alert("Please login to add products to your cart.");
+      return false;
+    }
+
     const productId = getProductId(product);
 
-    if (!productId) return;
+    if (!productId) {
+      console.error("Product ID is missing");
+      return false;
+    }
 
+    // Optimistic UI update
     setCart((previous) => {
       const existingItem = previous.find(
         (item) =>
-          String(item._id || item.id) === String(productId) &&
+          String(item._id || item.id) ===
+            String(productId) &&
           item.selectedSize === selectedSize
       );
 
       if (existingItem) {
         return previous.map((item) =>
-          String(item._id || item.id) === String(productId) &&
+          String(item._id || item.id) ===
+            String(productId) &&
           item.selectedSize === selectedSize
             ? {
                 ...item,
-                quantity: item.quantity + quantity,
+                quantity:
+                  Number(item.quantity || 0) +
+                  Number(quantity),
               }
             : item
         );
@@ -49,72 +133,380 @@ export const CartProvider = ({ children }) => {
         ...previous,
         {
           ...product,
-          quantity,
+          id: productId,
+          _id: productId,
+          quantity: Number(quantity),
           selectedSize,
         },
       ];
     });
+
+    try {
+      const response = await fetch(API_URL, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${token}`,
+        },
+        body: JSON.stringify({
+          productId,
+          quantity: Number(quantity),
+          selectedSize,
+        }),
+      });
+
+      const data = await response.json();
+
+      if (!response.ok) {
+        console.error("Add to cart failed:", data);
+
+        // Restore actual backend state
+        await fetchCart();
+
+        alert(
+          data.message ||
+            "Failed to add product to cart"
+        );
+
+        return false;
+      }
+
+      // Sync frontend with PostgreSQL
+      await fetchCart();
+
+      return true;
+    } catch (error) {
+      console.error("Add to cart error:", error);
+
+      await fetchCart();
+
+      alert("Unable to connect to server.");
+
+      return false;
+    }
   };
 
-  const removeFromCart = (productId, selectedSize = "") => {
+  // REMOVE FROM CART
+  const removeFromCart = async (
+    productId,
+    selectedSize = ""
+  ) => {
+    const token = getToken();
+
+    if (!token) {
+      alert("Please login first.");
+      return false;
+    }
+
+    // Optimistic UI update
     setCart((previous) =>
       previous.filter(
         (item) =>
           !(
-            String(item._id || item.id) === String(productId) &&
+            String(item._id || item.id) ===
+              String(productId) &&
             item.selectedSize === selectedSize
           )
       )
     );
+
+    try {
+      const response = await fetch(
+        `${API_URL}/${productId}`,
+        {
+          method: "DELETE",
+          headers: {
+            "Content-Type": "application/json",
+            Authorization: `Bearer ${token}`,
+          },
+          body: JSON.stringify({
+            selectedSize,
+          }),
+        }
+      );
+
+      const data = await response.json();
+
+      if (!response.ok) {
+        console.error(
+          "Remove from cart failed:",
+          data
+        );
+
+        await fetchCart();
+
+        alert(
+          data.message ||
+            "Failed to remove product"
+        );
+
+        return false;
+      }
+
+      await fetchCart();
+
+      return true;
+    } catch (error) {
+      console.error(
+        "Remove from cart error:",
+        error
+      );
+
+      await fetchCart();
+
+      alert("Unable to connect to server.");
+
+      return false;
+    }
   };
 
-  const increaseQuantity = (productId, selectedSize = "") => {
+  // INCREASE QUANTITY
+  const increaseQuantity = async (
+    productId,
+    selectedSize = ""
+  ) => {
+    const token = getToken();
+
+    if (!token) {
+      alert("Please login first.");
+      return false;
+    }
+
+    const existingItem = cart.find(
+      (item) =>
+        String(item._id || item.id) ===
+          String(productId) &&
+        item.selectedSize === selectedSize
+    );
+
+    if (!existingItem) return false;
+
+    const newQuantity =
+      Number(existingItem.quantity || 0) + 1;
+
+    // Optimistic UI update
     setCart((previous) =>
       previous.map((item) =>
-        String(item._id || item.id) === String(productId) &&
+        String(item._id || item.id) ===
+            String(productId) &&
         item.selectedSize === selectedSize
           ? {
               ...item,
-              quantity: item.quantity + 1,
+              quantity: newQuantity,
             }
           : item
       )
     );
+
+    try {
+      const response = await fetch(
+        `${API_URL}/${productId}`,
+        {
+          method: "PUT",
+          headers: {
+            "Content-Type": "application/json",
+            Authorization: `Bearer ${token}`,
+          },
+          body: JSON.stringify({
+            quantity: newQuantity,
+            selectedSize,
+          }),
+        }
+      );
+
+      const data = await response.json();
+
+      if (!response.ok) {
+        console.error(
+          "Increase quantity failed:",
+          data
+        );
+
+        await fetchCart();
+
+        return false;
+      }
+
+      await fetchCart();
+
+      return true;
+    } catch (error) {
+      console.error(
+        "Increase quantity error:",
+        error
+      );
+
+      await fetchCart();
+
+      return false;
+    }
   };
 
-  const decreaseQuantity = (productId, selectedSize = "") => {
+  // DECREASE QUANTITY
+  const decreaseQuantity = async (
+    productId,
+    selectedSize = ""
+  ) => {
+    const token = getToken();
+
+    if (!token) {
+      alert("Please login first.");
+      return false;
+    }
+
+    const existingItem = cart.find(
+      (item) =>
+        String(item._id || item.id) ===
+          String(productId) &&
+        item.selectedSize === selectedSize
+    );
+
+    if (!existingItem) return false;
+
+    const newQuantity = Math.max(
+      1,
+      Number(existingItem.quantity || 0) - 1
+    );
+
+    // Nothing to update
+    if (
+      Number(existingItem.quantity) ===
+      newQuantity
+    ) {
+      return true;
+    }
+
+    // Optimistic UI update
     setCart((previous) =>
       previous.map((item) =>
-        String(item._id || item.id) === String(productId) &&
+        String(item._id || item.id) ===
+            String(productId) &&
         item.selectedSize === selectedSize
           ? {
               ...item,
-              quantity: Math.max(1, item.quantity - 1),
+              quantity: newQuantity,
             }
           : item
       )
     );
+
+    try {
+      const response = await fetch(
+        `${API_URL}/${productId}`,
+        {
+          method: "PUT",
+          headers: {
+            "Content-Type": "application/json",
+            Authorization: `Bearer ${token}`,
+          },
+          body: JSON.stringify({
+            quantity: newQuantity,
+            selectedSize,
+          }),
+        }
+      );
+
+      const data = await response.json();
+
+      if (!response.ok) {
+        console.error(
+          "Decrease quantity failed:",
+          data
+        );
+
+        await fetchCart();
+
+        return false;
+      }
+
+      await fetchCart();
+
+      return true;
+    } catch (error) {
+      console.error(
+        "Decrease quantity error:",
+        error
+      );
+
+      await fetchCart();
+
+      return false;
+    }
   };
 
-  const clearCart = () => {
+  // CLEAR CART
+  const clearCart = async () => {
+    const token = getToken();
+
+    if (!token) {
+      setCart([]);
+      return false;
+    }
+
+    // Optimistic UI update
     setCart([]);
+
+    try {
+      const response = await fetch(API_URL, {
+        method: "DELETE",
+        headers: {
+          Authorization: `Bearer ${token}`,
+        },
+      });
+
+      const data = await response.json();
+
+      if (!response.ok) {
+        console.error(
+          "Clear cart failed:",
+          data
+        );
+
+        await fetchCart();
+
+        return false;
+      }
+
+      setCart([]);
+
+      return true;
+    } catch (error) {
+      console.error(
+        "Clear cart error:",
+        error
+      );
+
+      await fetchCart();
+
+      return false;
+    }
   };
 
+  // CART COUNT
   const cartCount = cart.reduce(
-    (total, item) => total + Number(item.quantity || 0),
+    (total, item) =>
+      total + Number(item.quantity || 0),
     0
   );
 
+  // CART TOTAL
   const cartTotal = cart.reduce(
     (total, item) =>
-      total + Number(item.price || 0) * Number(item.quantity || 0),
+      total +
+      Number(item.price || 0) *
+        Number(item.quantity || 0),
     0
   );
 
-  const isInCart = (productId, selectedSize = "") => {
+  // CHECK PRODUCT IN CART
+  const isInCart = (
+    productId,
+    selectedSize = ""
+  ) => {
     return cart.some(
       (item) =>
-        String(item._id || item.id) === String(productId) &&
+        String(item._id || item.id) ===
+          String(productId) &&
         item.selectedSize === selectedSize
     );
   };
@@ -124,14 +516,21 @@ export const CartProvider = ({ children }) => {
       cart,
       cartCount,
       cartTotal,
+      loading,
       isInCart,
       addToCart,
       removeFromCart,
       increaseQuantity,
       decreaseQuantity,
       clearCart,
+      fetchCart,
     }),
-    [cart, cartCount, cartTotal]
+    [
+      cart,
+      cartCount,
+      cartTotal,
+      loading,
+    ]
   );
 
   return (
@@ -145,7 +544,9 @@ export const useCart = () => {
   const context = useContext(CartContext);
 
   if (!context) {
-    throw new Error("useCart must be used inside CartProvider");
+    throw new Error(
+      "useCart must be used inside CartProvider"
+    );
   }
 
   return context;

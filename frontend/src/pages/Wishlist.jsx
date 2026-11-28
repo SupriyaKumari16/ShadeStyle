@@ -350,15 +350,18 @@ const Wishlist = () => {
 
               const selectedSize = selectedSizes[productId] || "";
 
-              const handleAddToCart = () => {
-                if (hasSizes && !selectedSize) {
-                  alert("Please select a size first.");
-                  return;
-                }
+             const handleAddToCart = async () => {
+  if (hasSizes && !selectedSize) {
+    alert("Please select a size first.");
+    return;
+  }
 
-                addToCart(product, 1, selectedSize);
-                removeFromWishlist(productId);
-              };
+  const added = await addToCart(product, 1, selectedSize);
+
+  if (added) {
+    await removeFromWishlist(productId);
+  }
+};
 
               return (
                 <ProductCard key={productId}>

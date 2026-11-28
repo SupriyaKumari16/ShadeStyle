@@ -1,3 +1,4 @@
+
 import "locomotive-scroll/dist/locomotive-scroll.css";
 
 import { AnimatePresence } from "framer-motion";
@@ -8,6 +9,7 @@ import { ThemeProvider } from "styled-components";
 
 import Loader from "./components/Loader";
 import ScrollTriggerProxy from "./components/ScrollTriggerProxy";
+import SHEDIChat from "./components/SHEDIChat";
 
 import Home from "./sections/Home";
 import About from "./sections/About";
@@ -48,7 +50,6 @@ import { dark } from "./styles/Themes";
 
 function MainWebsite() {
   const containerRef = useRef(null);
-
   const [Loaded, setLoaded] = useState(false);
 
   useEffect(() => {
@@ -63,11 +64,9 @@ function MainWebsite() {
     <LocomotiveScrollProvider
       options={{
         smooth: true,
-
         smartphone: {
           smooth: true,
         },
-
         tablet: {
           smooth: true,
         },
@@ -87,17 +86,11 @@ function MainWebsite() {
         {Loaded && (
           <>
             <ScrollTriggerProxy />
-
             <Home />
-
             <About />
-
             <ColorTone />
-
             <Marquee />
-
             <NewArrival />
-
             <Footer />
           </>
         )}
@@ -117,20 +110,10 @@ function App() {
 
       <ThemeProvider theme={dark}>
         <Routes>
+          {/* HOME */}
+          <Route path="/" element={<MainWebsite />} />
 
-          {/* =================================================
-              HOME
-          ================================================= */}
-
-          <Route
-            path="/"
-            element={<MainWebsite />}
-          />
-
-          {/* =================================================
-              AUTH
-          ================================================= */}
-
+          {/* AUTH */}
           <Route
             path="/auth"
             element={
@@ -141,19 +124,13 @@ function App() {
             }
           />
 
-          {/* =================================================
-              YOUR BEST COLORS
-          ================================================= */}
-
+          {/* YOUR BEST COLORS */}
           <Route
             path="/best-colors/:tone"
             element={<YourBestColors />}
           />
 
-          {/* =================================================
-              COLLECTIONS
-          ================================================= */}
-
+          {/* COLLECTIONS */}
           <Route
             path="/collections/trendy"
             element={<TrendyCollection />}
@@ -169,102 +146,54 @@ function App() {
             element={<JewelleryCollection />}
           />
 
-          {/* =================================================
-              PRODUCT
-          ================================================= */}
-
+          {/* PRODUCT */}
           <Route
             path="/product/:id"
             element={<ProductDetail />}
           />
 
-          {/* =================================================
-              SHOPPING
-          ================================================= */}
+          {/* SHOPPING */}
+          <Route path="/wishlist" element={<Wishlist />} />
+          <Route path="/cart" element={<Cart />} />
+          <Route path="/checkout" element={<Checkout />} />
+          <Route path="/payment" element={<Payment />} />
+          <Route path="/order-success" element={<OrderSuccess />} />
 
-          <Route
-            path="/wishlist"
-            element={<Wishlist />}
-          />
-
-          <Route
-            path="/cart"
-            element={<Cart />}
-          />
-
-          <Route
-            path="/checkout"
-            element={<Checkout />}
-          />
-
-          <Route
-            path="/payment"
-            element={<Payment />}
-          />
-
-          <Route
-            path="/order-success"
-            element={<OrderSuccess />}
-          />
-
-          {/* =================================================
-              ACCOUNT
-          ================================================= */}
-
-          <Route
-            path="/account"
-            element={<MyAccount />}
-          />
-
+          {/* ACCOUNT */}
+          <Route path="/account" element={<MyAccount />} />
           <Route
             path="/account/details"
             element={<AccountDetails />}
           />
-
           <Route
             path="/account/addresses"
             element={<AddressPage />}
           />
 
-          {/* =================================================
-              MY ORDERS
-          ================================================= */}
-
-          <Route
-            path="/orders"
-            element={<MyOrders />}
-          />
-
+          {/* MY ORDERS */}
+          <Route path="/orders" element={<MyOrders />} />
           <Route
             path="/orders/:id"
             element={<MyOrderDetails />}
           />
-
           <Route
             path="/orders/:id/updates"
             element={<OrderUpdates />}
           />
-
           <Route
             path="/orders/:id/review"
             element={<WriteReview />}
           />
 
-          {/* =================================================
-              FALLBACK
-          ================================================= */}
-
+          {/* FALLBACK */}
           <Route
             path="*"
-            element={
-              <Navigate
-                to="/"
-                replace
-              />
-            }
+            element={<Navigate to="/" replace />}
           />
-
         </Routes>
+
+        {/* GLOBAL SHEDI AI ASSISTANT */}
+        <SHEDIChat />
       </ThemeProvider>
     </>
   );
