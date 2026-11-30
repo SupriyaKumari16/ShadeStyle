@@ -1,6 +1,10 @@
 
 import { searchProducts } from "./productSearchService.js";
 import { generateGeminiRecommendations } from "./geminiRecommendationService.js";
+import {
+  getSkinToneColors,
+  normalizeSkinTone,
+} from "../../shared/skinToneColors.js";
 
 const VALID_COLLECTIONS = [
   "traditional",
@@ -33,15 +37,29 @@ const extractCustomerPreferences = (message = "") => {
   const text = message.toLowerCase();
   const updates = {};
 
-  // Skin tone
-  const skinTone = VALID_SKIN_TONES.find((tone) =>
-    new RegExp(`\\b${tone.toLowerCase()}\\b`, "i").test(text)
-  );
+  // Skin tone detection with Deep Dark normalization
+const skinToneAliases = [
+  "deep dark",
+  "rich deep",
+  "richdeep",
+  ...VALID_SKIN_TONES,
+];
 
-  if (skinTone) {
-    updates.skinTone = skinTone;
-    updates.skinTonePreference = "shared";
-  }
+const matchedSkinTone = skinToneAliases.find((tone) =>
+  new RegExp(
+    `\\b${tone.replace(/\s+/g, "\\s+")}\\b`,
+    "i"
+  ).test(text)
+);
+
+const skinTone = matchedSkinTone
+  ? normalizeSkinTone(matchedSkinTone)
+  : null;
+
+if (skinTone) {
+  updates.skinTone = skinTone;
+  updates.skinTonePreference = "shared";
+}
 
   // Customer declines to share skin tone
   if (
@@ -199,6 +217,45 @@ export const generateStyleAgentReply = async (
     customerContext.skinTone = null;
   }
 
+  // Get exact colours from the shared website palette
+  // Jewellery does not use skin-tone colour filtering
+  const allowedSkinToneColors =
+    collection !== "jewellery" &&
+    customerContext.skinTonePreference !== "declined" &&
+    customerContext.skinTone
+      ? getSkinToneColors(customerContext.skinTone)
+      : [];
+
+  // Instructions based on the actual shared palette
+  const skinToneColorInstructions = allowedSkinToneColors.length
+    ? `
+CUSTOMER SKIN-TONE COLOUR PALETTE:
+
+Customer skin tone: ${customerContext.skinTone}
+
+The following colours are the approved colours from the ShadeStyles website palette:
+
+${JSON.stringify(allowedSkinToneColors, null, 2)}
+
+STRICT RULES:
+- Use only the colours listed above for skin-tone-based recommendations.
+- Preserve the exact colour names.
+- Preserve the exact HEX codes.
+- Never invent, modify or substitute palette colours.
+- You may create outfit combinations using these approved colours.
+- Explain briefly why the suggested combination works.
+`
+    : `
+SKIN-TONE COLOUR RULES:
+
+No approved skin-tone palette is available for this request.
+
+- Never assume the customer's skin tone.
+- Never invent skin-tone-based colour recommendations.
+- If the customer has not shared their skin tone, give general colour advice instead.
+- Jewellery recommendations must not depend on skin tone.
+`;
+
   const contextUpdates = {
     ...extractedPreferences,
     ...(collection ? { collection } : {}),
@@ -312,10 +369,15 @@ This is a request for more options: ${moreOptions}
 
 Currency: Indian Rupees (INR).
 
-Recommend only products from the supplied PostgreSQL records.
-Do not recommend previously recommended product IDs.
-Do not invent product names, prices, descriptions or availability.
-Use only the supplied product records.
+${skinToneColorInstructions}
+
+PRODUCT RECOMMENDATION RULES:
+- Recommend only products from the supplied PostgreSQL records.
+- Do not recommend previously recommended product IDs.
+- Do not invent product names, prices, descriptions or availability.
+- Use only the supplied product records.
+- Do not claim a product has a colour, size or feature unless the database record supports it.
+- Keep styling advice relevant to the selected collection.
 `;
 
       const recommendation = await generateGeminiRecommendations(
@@ -442,6 +504,16 @@ ${collectionContext}
 SAVED CUSTOMER PREFERENCES:
 ${JSON.stringify(customerContext)}
 
+${skinToneColorInstructions}
+
+STYLING RULES:
+- Give practical outfit coordination advice.
+- Suggest suitable top, bottom, footwear, bag and accessories when relevant.
+- Keep the advice appropriate for the customer's occasion and preferences.
+- When skin-tone palette colours are provided, use their exact names and HEX codes.
+- Do not invent store products, prices or availability.
+- General styling inspiration must not be presented as confirmed ShadeStyles inventory.
+
 Reply naturally to the customer's latest message.
 Do not invent product names, prices or availability.
 Never display SQL queries, database records or internal implementation details.
@@ -508,12 +580,3 @@ Rules:
 - Never show SQL queries or internal database implementation.
 - Keep replies clear and practical.
 `;
-
-
-
-
-
-
-
-
-
