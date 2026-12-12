@@ -24,6 +24,13 @@ const VALID_SKIN_TONES = [
   "RichDeep",
 ];
 
+const VALID_COLORS = [
+  "burgundy", "rust", "red", "blue", "black",
+  "white", "pink", "green", "yellow", "purple",
+  "orange", "maroon", "gold", "silver",
+  "beige", "brown",
+];
+
 // Detect collection from customer message
 const extractCollection = (message = "") => {
   const text = message.toLowerCase();
@@ -33,29 +40,61 @@ const extractCollection = (message = "") => {
   ) || null;
 };
 
+// Detect skin tone only when explicitly described as skin tone
+const extractSkinTone = (message = "") => {
+  const text = message.toLowerCase();
+
+  const aliases = [
+    ["deep dark", "RichDeep"],
+    ["rich deep", "RichDeep"],
+    ["richdeep", "RichDeep"],
+    ...VALID_SKIN_TONES.map((tone) => [tone.toLowerCase(), tone]),
+  ];
+
+  const explicitSkinToneContext =
+    /\b(skin tone|skin colour|skin color|complexion|my skin|meri skin|mera skin|meri complexion)\b/i.test(
+      text
+    );
+
+  if (!explicitSkinToneContext) return null;
+
+  for (const [alias, value] of aliases) {
+    const pattern = new RegExp(
+      `\\b${alias.replace(/\s+/g, "\\s+")}\\b`,
+      "i"
+    );
+
+    if (pattern.test(text)) {
+      return normalizeSkinTone(value);
+    }
+  }
+
+  return null;
+};
+
+// Detect explicit favourite colour preferences
+const extractFavouriteColors = (message = "") => {
+  const text = message.toLowerCase();
+
+  const explicitPreference =
+    /\b(my favourite colour|my favorite color|favourite colour|favorite color|i love wearing|i love the colour|i love the color|i prefer|i like wearing|my favourite colors|my favorite colors|mujhe .*colour pasand|mujhe .*color pasand|mera favourite colour|meri favourite colour|mera favourite color|meri favourite color)\b/i.test(
+      text
+    );
+
+  if (!explicitPreference) return [];
+
+  return VALID_COLORS.filter((color) =>
+    new RegExp(`\\b${color}\\b`, "i").test(text)
+  );
+};
+
 // Extract customer preferences
 const extractCustomerPreferences = (message = "") => {
   const text = message.toLowerCase();
   const updates = {};
 
-  // Skin tone detection with Deep Dark normalization
-  const skinToneAliases = [
-    "deep dark",
-    "rich deep",
-    "richdeep",
-    ...VALID_SKIN_TONES,
-  ];
-
-  const matchedSkinTone = skinToneAliases.find((tone) =>
-    new RegExp(
-      `\\b${tone.replace(/\s+/g, "\\s+")}\\b`,
-      "i"
-    ).test(text)
-  );
-
-  const skinTone = matchedSkinTone
-    ? normalizeSkinTone(matchedSkinTone)
-    : null;
+  // Skin tone: only explicit skin-tone statements
+  const skinTone = extractSkinTone(message);
 
   if (skinTone) {
     updates.skinTone = skinTone;
@@ -64,12 +103,49 @@ const extractCustomerPreferences = (message = "") => {
 
   // Customer declines to share skin tone
   if (
-    /don't want to share|do not want to share|prefer not to share|not comfortable sharing/i.test(
+    /don't want to share|do not want to share|prefer not to share|not comfortable sharing|skin tone nahi batana/i.test(
       text
     )
   ) {
     updates.skinTonePreference = "declined";
     updates.skinTone = null;
+  }
+
+  // Favourite colours: only explicit preference statements
+  const favouriteColors = extractFavouriteColors(message);
+
+  if (favouriteColors.length > 0) {
+    updates.preferredColors = favouriteColors;
+    updates.colorPreferenceMode = "favourite";
+  }
+
+  // Customer wants all colours
+  if (
+    /\b(all colours|all colors|every colour|every color|show me everything|saare colours|saare colors|sabhi colours|sabhi colors|sab colours|sab colors|koi bhi colour|koi bhi color)\b/i.test(
+      text
+    )
+  ) {
+    updates.preferredColors = [];
+    updates.colorPreferenceMode = "all";
+  }
+
+  // Customer explicitly wants skin-tone-based colours
+  if (
+    /\b(according to my skin tone|as per my skin tone|skin tone ke according|skin tone ke hisaab se|meri skin tone ke according)\b/i.test(
+      text
+    )
+  ) {
+    updates.colorPreferenceMode = "skinTone";
+  }
+
+  // Customer wants general colour suggestions
+  if (
+    /\b(any colour|any color|surprise me with colours|surprise me with colors|koi bhi colour suggest|koi bhi color suggest)\b/i.test(
+      text
+    )
+  ) {
+    updates.preferredColors = [];
+    updates.colorPreferenceMode = "general";
   }
 
   // Budget
@@ -92,22 +168,6 @@ const extractCustomerPreferences = (message = "") => {
     updates.size = sizeMatch[1].toUpperCase();
   }
 
-  // Colours
-  const colors = [
-    "burgundy", "rust", "red", "blue", "black",
-    "white", "pink", "green", "yellow", "purple",
-    "orange", "maroon", "gold", "silver",
-    "beige", "brown",
-  ];
-
-  const mentionedColors = colors.filter((color) =>
-    new RegExp(`\\b${color}\\b`, "i").test(text)
-  );
-
-  if (mentionedColors.length > 0) {
-    updates.preferredColors = mentionedColors;
-  }
-
   // Occasion
   const occasions = [
     "wedding", "party", "office", "college",
@@ -128,12 +188,12 @@ const extractCustomerPreferences = (message = "") => {
 
 // Detect styling requests using clothes the customer already owns
 const isWardrobeStylingRequest = (message = "") => {
-  return /\b(mere paas|mere pass|mere\s+liye\s+mere|i have|i own|my wardrobe|already have|what should i wear|how should i style|style my|pair my|match my)\b/i.test(
+  return /\b(mere paas|mere pass|i have|i own|my wardrobe|already have|what should i wear|how should i style|style my|pair my|match my)\b/i.test(
     message
   );
 };
 
-// Detect product search requests
+// Detect explicit product shopping requests
 const isProductSearchRequest = (message = "") => {
   return /\b(show|find|search|recommend|suggest|buy|shop|products?|dress|dresses|kurti|kurtis|saree|sarees|anarkali|jewellery|jewelry|clothes|collection|under|below|within|price|budget|look|outfit|style)\b/i.test(
     message
@@ -157,7 +217,7 @@ const isGreetingMessage = (message = "") => {
 // Generate product reply using database records only
 const createProductReply = (products, collection) => {
   if (!products.length) {
-    return `I couldn't find matching products in our ${collection} collection. You can try increasing your budget or changing your colour or size preference.`;
+    return `I couldn't find matching products in our ${collection} collection. You can try changing your colour, size or budget preference.`;
   }
 
   const productList = products
@@ -196,7 +256,7 @@ export const generateStyleAgentReply = async (
   conversationHistory = [],
   savedContext = {}
 ) => {
-  // Detect collection from frontend, customer message or saved session
+  // Detect collection
   const detectedCollection = extractCollection(message);
 
   const savedCollection = VALID_COLLECTIONS.includes(
@@ -211,14 +271,13 @@ export const generateStyleAgentReply = async (
     ? currentCollection.toLowerCase()
     : null;
 
-  // Explicit customer collection selection has priority
   const collection =
     detectedCollection ||
     frontendCollection ||
     savedCollection ||
     null;
 
-  // Extract preferences
+  // Extract only explicit customer preferences
   const extractedPreferences =
     extractCustomerPreferences(message);
 
@@ -228,56 +287,21 @@ export const generateStyleAgentReply = async (
     ...(collection ? { collection } : {}),
   };
 
-  // Declined skin-tone sharing disables old skin-tone filtering
   if (customerContext.skinTonePreference === "declined") {
     customerContext.skinTone = null;
   }
 
-  // Get exact colours from the shared website palette
-  // Jewellery does not use skin-tone colour filtering
-  const allowedSkinToneColors =
-    collection !== "jewellery" &&
-    customerContext.skinTonePreference !== "declined" &&
-    customerContext.skinTone
-      ? getSkinToneColors(customerContext.skinTone)
-      : [];
-
-  // Instructions based on the actual shared palette
-  const skinToneColorInstructions = allowedSkinToneColors.length
-    ? `
-CUSTOMER SKIN-TONE COLOUR PALETTE:
-
-Customer skin tone: ${customerContext.skinTone}
-
-The following colours are the approved colours from the ShadeStyles website palette:
-
-${JSON.stringify(allowedSkinToneColors, null, 2)}
-
-STRICT RULES:
-- Use only the colours listed above for skin-tone-based recommendations.
-- Preserve the exact colour names.
-- Preserve the exact HEX codes.
-- Never invent, modify or substitute palette colours.
-- You may create outfit combinations using these approved colours.
-- Explain briefly why the suggested combination works.
-`
-    : `
-SKIN-TONE COLOUR RULES:
-
-No approved skin-tone palette is available for this request.
-
-- Never assume the customer's skin tone.
-- Never invent skin-tone-based colour recommendations.
-- If the customer has not shared their skin tone, give general colour advice instead.
-- Jewellery recommendations must not depend on skin tone.
-`;
+  // Preserve explicit all-colours selection
+  if (customerContext.colorPreferenceMode === "all") {
+    customerContext.preferredColors = [];
+  }
 
   const contextUpdates = {
     ...extractedPreferences,
     ...(collection ? { collection } : {}),
   };
 
-  // Handle simple greetings directly
+  // Handle greetings
   if (isGreetingMessage(message)) {
     return {
       reply:
@@ -289,10 +313,10 @@ No approved skin-tone palette is available for this request.
 
   // Ask for collection only when necessary
   if (
-  !collection &&
-  isProductSearchRequest(message) &&
-  !isWardrobeStylingRequest(message)
-) {
+    !collection &&
+    isProductSearchRequest(message) &&
+    !isWardrobeStylingRequest(message)
+  ) {
     return {
       reply:
         "Which collection would you like to explore: Traditional, Trendy or Jewellery?",
@@ -313,12 +337,45 @@ No approved skin-tone palette is available for this request.
     };
   }
 
+  // Build skin-tone palette instructions
+  const useSkinTonePalette =
+    collection !== "jewellery" &&
+    customerContext.skinTonePreference !== "declined" &&
+    customerContext.skinTone &&
+    customerContext.colorPreferenceMode !== "all" &&
+    customerContext.colorPreferenceMode !== "favourite";
+
+  const allowedSkinToneColors = useSkinTonePalette
+    ? getSkinToneColors(customerContext.skinTone)
+    : [];
+
+  const skinToneColorInstructions = allowedSkinToneColors.length
+    ? `
+CUSTOMER SKIN-TONE COLOUR PALETTE:
+
+Customer skin tone: ${customerContext.skinTone}
+
+Approved website palette:
+${JSON.stringify(allowedSkinToneColors, null, 2)}
+
+STRICT RULES:
+- Use only the approved colours for skin-tone-based recommendations.
+- Preserve exact colour names and HEX codes.
+- Never invent or modify palette colours.
+`
+    : `
+COLOUR RULES:
+- Do not assume the customer's skin tone.
+- Do not invent skin-tone-based palette colours.
+- If no skin-tone preference is available, use general styling advice.
+`;
+
   // Product recommendation flow
   if (
-  isProductSearchRequest(message) &&
-  collection &&
-  !isWardrobeStylingRequest(message)
-) {
+    isProductSearchRequest(message) &&
+    collection &&
+    !isWardrobeStylingRequest(message)
+  ) {
     const moreOptions = isMoreOptionsRequest(message);
 
     const previousProductIds = Array.isArray(
@@ -327,12 +384,20 @@ No approved skin-tone palette is available for this request.
       ? customerContext.recommendedProductIds
       : [];
 
+    // Only explicit favourite colours become product filters
     const preferredColor =
-      extractedPreferences.preferredColors?.[0] ||
-      customerContext.preferredColors?.[0];
+      customerContext.colorPreferenceMode === "favourite" &&
+      Array.isArray(customerContext.preferredColors) &&
+      customerContext.preferredColors.length > 0
+        ? customerContext.preferredColors[0]
+        : undefined;
 
+    // Decide whether to apply skin-tone palette
     const approvedPaletteColors =
       collection !== "jewellery" &&
+      customerContext.colorPreferenceMode !== "all" &&
+      customerContext.colorPreferenceMode !== "favourite" &&
+      customerContext.colorPreferenceMode !== "general" &&
       customerContext.skinTonePreference !== "declined" &&
       customerContext.skinTone
         ? getSkinToneColors(customerContext.skinTone).map(
@@ -340,25 +405,40 @@ No approved skin-tone palette is available for this request.
           )
         : [];
 
+    // Detect all-colours request
+    const showAllColors =
+      customerContext.colorPreferenceMode === "all";
+
+    // Prepare database search filters
     const searchFilters = {
       collection,
 
       skinTone:
+        showAllColors ||
         collection === "jewellery" ||
+        customerContext.colorPreferenceMode === "favourite" ||
+        customerContext.colorPreferenceMode === "general" ||
         customerContext.skinTonePreference === "declined"
           ? undefined
           : customerContext.skinTone || undefined,
 
-      allowedColors: approvedPaletteColors,
+      allowedColors: showAllColors ? [] : approvedPaletteColors,
 
       size: customerContext.size,
       maxPrice: customerContext.budget,
-      color: preferredColor,
+      color: showAllColors ? undefined : preferredColor,
 
-      excludeProductIds: moreOptions
-        ? previousProductIds
-        : [],
+      // Include previously recommended products for all-colours requests.
+      excludeProductIds: showAllColors
+        ? []
+        : moreOptions
+          ? previousProductIds
+          : [],
+
+      showAllColors,
     };
+
+    console.log("SEARCH FILTERS:", searchFilters);
 
     let result;
 
@@ -386,10 +466,12 @@ No approved skin-tone palette is available for this request.
 
     const databaseProducts = result.products || [];
 
+    console.log("PRODUCTS FOUND:", databaseProducts.length);
+
     if (databaseProducts.length === 0) {
       return {
         reply: moreOptions
-          ? "You've already seen all the matching products for your current preferences. Would you like to increase your budget or change your filters?"
+          ? "You've already seen all the matching products for your current preferences. Would you like to explore all colours or change your filters?"
           : createProductReply([], collection),
 
         contextUpdates,
@@ -397,7 +479,6 @@ No approved skin-tone palette is available for this request.
       };
     }
 
-    // Gemini recommends only products supplied by PostgreSQL
     try {
       const customerRequest = `
 Customer request: ${message}
@@ -410,21 +491,25 @@ ${JSON.stringify(customerContext, null, 2)}
 Previously recommended product IDs:
 ${JSON.stringify(previousProductIds)}
 
-This is a request for more options: ${moreOptions}
+Colour selection mode:
+${customerContext.colorPreferenceMode || "skinTone"}
 
 Currency: Indian Rupees (INR).
 
 ${skinToneColorInstructions}
 
-PRODUCT RECOMMENDATION RULES:
-- Recommend only products from the supplied PostgreSQL records.
-- Do not recommend previously recommended product IDs.
-- Do not invent product names, prices, descriptions or availability.
-- Use only the supplied product records.
-- Do not claim a product has a colour, size or feature unless the database record supports it.
-- Keep styling advice relevant to the selected collection.
-- Provide useful jewellery, footwear and bag styling inspiration when relevant.
+PRODUCT RULES:
+- Recommend only products from supplied PostgreSQL records.
+- Never invent product names, prices, descriptions or availability.
+- Use only supplied product records.
+- Keep recommendations relevant to the selected collection.
+- Provide jewellery, footwear and bag styling inspiration when relevant.
 - Clearly distinguish styling inspiration from actual store products.
+${
+  showAllColors
+    ? "- The customer explicitly requested all colours. Consider all supplied products, including previously recommended products. Do not apply skin-tone or favourite-colour restrictions."
+    : "- Do not recommend previously recommended product IDs."
+}
 `;
 
       const recommendation = await generateGeminiRecommendations(
@@ -432,7 +517,6 @@ PRODUCT RECOMMENDATION RULES:
         databaseProducts
       );
 
-      // Validate recommended IDs against actual database products
       const validDatabaseIds = new Set(
         databaseProducts.map((product) => Number(product.id))
       );
@@ -511,14 +595,13 @@ PRODUCT RECOMMENDATION RULES:
     }
   }
 
-  // General conversation and styling assistance
+  // General conversation and wardrobe styling
   const ai = await getGeminiClient();
 
   if (!ai) {
     return {
       reply:
-        "I'm your SHEDI fashion stylist! Tell me what you'd like to talk about or how I can help you with styling.",
-
+        "I'm SHEDI, your personal fashion stylist! Tell me what you'd like to know, and I'll help you.",
       contextUpdates,
       products: [],
     };
@@ -539,7 +622,7 @@ PRODUCT RECOMMENDATION RULES:
     : [];
 
   const collectionContext = collection
-    ? `The customer's current collection is ${collection}. Only use this collection for store product recommendations. An explicit new collection request from the customer can change it.`
+    ? `The customer's current collection is ${collection}.`
     : "The customer is on the homepage. Ask which collection they want before store product recommendations.";
 
   const prompt = `
@@ -555,49 +638,43 @@ ${skinToneColorInstructions}
 
 CONVERSATION RULES:
 - Understand the customer's latest message first.
-- If it is casual conversation, answer it directly and naturally.
-- If it is a general question, answer without forcing fashion advice.
-- If the customer asks about you, explain your identity and capabilities.
-- If the customer asks how you are, respond warmly and naturally.
-- If the customer says thank you, responds to a greeting or says goodbye, respond appropriately.
-- Do not turn every conversation into a fashion recommendation.
-- Do not repeat information the customer has already shared.
-- Do not introduce unrelated outfit recommendations.
-- Do not assume a new occasion or collection.
-- Use conversation history only when it is relevant to the latest message.
-- Always prioritize the customer's latest message.
+- Answer casual conversation naturally.
+- Answer general questions without forcing fashion advice.
+- Use conversation history only when relevant.
+- Do not repeat information already shared.
+- Do not introduce unrelated recommendations.
+
+WARDROBE STYLING:
+- If the customer mentions clothes they already own, style those exact clothes.
+- Suggest suitable combinations, layering, footwear, jewellery, hairstyles and bags.
+- Do not treat wardrobe colours as favourite colours.
+- Never trigger store product search for an existing-wardrobe styling request.
+- Do not replace existing clothes with imaginary store products.
+
+COLOUR PREFERENCE RULES:
+- If the customer explicitly shares favourite colours, respect those colours.
+- If the customer asks for all colours, do not apply a colour filter.
+- If the customer asks for skin-tone-based suggestions, use the approved palette.
+- Never assume favourite colours from clothes they own.
+- If the customer has not shared a skin tone and asks for skin-tone-based recommendations, ask them politely.
 
 STYLING RULES:
 - Give practical outfit coordination advice when requested.
 - Suggest suitable top, bottom, footwear, bag and accessories when relevant.
-- Keep advice appropriate for the customer's occasion and preferences.
-- When skin-tone palette colours are provided, use their exact names and HEX codes.
+- Use exact approved palette names and HEX codes when available.
 - Do not invent store products, prices or availability.
-- General styling inspiration must not be presented as confirmed ShadeStyles inventory.
-- If the customer mentions clothes they already own, provide styling advice using those exact clothes.
-- Suggest combinations, layering, footwear, accessories and jewellery based on their existing wardrobe.
-- Never trigger store product search just because the customer asks how to style their existing clothes.
-- Do not replace the customer's existing clothes with store products.
-- Only search PostgreSQL when the customer explicitly asks to see, find, buy or explore ShadeStyles products.
+- General styling inspiration must not be presented as confirmed inventory.
 
-PRODUCT RULES:
-- For actual store product requests, use the PostgreSQL product recommendation system.
-- Never invent product names, prices, sizes, ratings or availability.
-- Never display SQL queries, database records or internal implementation details.
-
-Reply naturally to the customer's latest message.
+Reply naturally to the latest message.
 Reply in the customer's language.
-Always use Indian Rupees (₹) for prices.
 Keep responses friendly, concise and useful.
 `;
 
   try {
     const response = await ai.models.generateContent({
       model: "gemini-2.5-flash",
-
       contents: [
         ...previousMessages,
-
         {
           role: "user",
           parts: [
@@ -613,7 +690,6 @@ Keep responses friendly, concise and useful.
       reply:
         response.text ||
         "I'd love to help! Tell me a little more about what you'd like to know.",
-
       contextUpdates,
       products: [],
     };
@@ -623,7 +699,6 @@ Keep responses friendly, concise and useful.
     return {
       reply:
         "I'm here to help! 😊 Tell me what you'd like to know, and I'll do my best to help you.",
-
       contextUpdates,
       products: [],
     };
@@ -640,33 +715,31 @@ IDENTITY:
 - You communicate naturally, warmly and politely.
 - You understand Hindi, Hinglish and English.
 - Reply in the language used by the customer.
+- Be honest that you are an AI assistant when asked.
 
 CONVERSATIONAL INTELLIGENCE:
 - Handle open-ended casual conversations naturally.
-- Answer general questions about yourself, your identity and your capabilities.
-- Respond naturally to greetings, questions, thanks, apologies, compliments and goodbyes.
-- If someone asks how you are, respond warmly and ask how they are.
-- If someone asks your name, introduce yourself as SHEDI.
-- If someone asks what you can do, explain your fashion styling capabilities.
+- Answer questions about yourself and your capabilities.
+- Respond naturally to greetings, thanks, apologies and goodbyes.
 - Never force a fashion recommendation into casual conversation.
-- Never assume the customer wants outfit recommendations.
-- Do not mention saved skin tone, budget, occasion or previous outfit preferences unless relevant.
-- Do not pretend to have human experiences, a physical body or a personal life.
-- Be honest that you are an AI assistant when asked.
+- Do not mention saved preferences unless relevant.
+- Do not pretend to have human experiences or a personal life.
 
 FASHION ASSISTANCE:
 - Suggest outfits based on customer preferences and occasion.
 - Recommend colour combinations.
 - Help with jewellery, footwear, bags and accessories.
-- Remember preferences already shared.
-- Use approved skin-tone palette colours when provided.
+- Remember explicitly shared preferences.
+- Use the approved ShadeStyles skin-tone palette when relevant.
 - For actual store products, use the PostgreSQL product recommendation system.
 
 IMPORTANT RULES:
-- Never assume a customer's skin tone.
+- Never assume a customer's skin tone or favourite colour.
+- Never infer favourite colours from wardrobe items.
 - Never invent product details, prices, sizes, ratings or availability.
 - Never claim to add products to cart or wishlist.
 - Never show SQL queries or internal database implementation.
 - Keep replies clear, natural and practical.
 - Do not turn every conversation into a sales pitch.
 `;
+

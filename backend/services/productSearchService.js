@@ -10,6 +10,7 @@ export const searchProducts = async ({
   size,
   maxPrice,
   excludeProductIds = [],
+  showAllColors = false,
 } = {}) => {
   try {
     const broadColorPreferences = [
@@ -30,7 +31,9 @@ export const searchProducts = async ({
       typeof color === "string" &&
       broadColorPreferences.includes(color.trim().toLowerCase());
 
-    const exactColor = shouldSkipColorFilter ? undefined : color;
+    const exactColor = showAllColors || shouldSkipColorFilter
+      ? undefined
+      : color;
 
     let query = `
       SELECT
@@ -69,8 +72,12 @@ export const searchProducts = async ({
       index++;
     }
 
-    // Skin-tone compatibility filter
-    if (skinTone && collection?.toLowerCase() !== "jewellery") {
+    // Skip skin-tone filtering when showing all colours.
+    if (
+      !showAllColors &&
+      skinTone &&
+      collection?.toLowerCase() !== "jewellery"
+    ) {
       query += `
         AND EXISTS (
           SELECT 1
@@ -83,8 +90,9 @@ export const searchProducts = async ({
       index++;
     }
 
-    // Strict approved-palette colour filter
+    // Skip approved-palette filtering when showing all colours.
     if (
+      !showAllColors &&
       Array.isArray(allowedColors) &&
       allowedColors.length > 0 &&
       collection?.toLowerCase() !== "jewellery"
@@ -131,15 +139,19 @@ export const searchProducts = async ({
       index++;
     }
 
-    const validExcludedIds = [
-      ...new Set(
-        excludeProductIds
-          .filter(
-            (id) => Number.isInteger(Number(id)) && Number(id) > 0
-          )
-          .map(Number)
-      ),
-    ];
+    // Do not exclude previously recommended products
+    // when the customer explicitly requests all colours.
+    const validExcludedIds = showAllColors
+      ? []
+      : [
+          ...new Set(
+            excludeProductIds
+              .filter(
+                (id) => Number.isInteger(Number(id)) && Number(id) > 0
+              )
+              .map(Number)
+          ),
+        ];
 
     if (validExcludedIds.length > 0) {
       query += ` AND id != ALL($${index}::int[])`;
@@ -147,7 +159,9 @@ export const searchProducts = async ({
       index++;
     }
 
-    query += ` ORDER BY created_at DESC LIMIT 8`;
+    query += showAllColors
+      ? ` ORDER BY created_at DESC`
+      : ` ORDER BY created_at DESC LIMIT 8`;
 
     const result = await pool.query(query, values);
 
@@ -157,10 +171,11 @@ export const searchProducts = async ({
       category,
       color: exactColor,
       collection,
-      skinTone,
-      allowedColors,
+      skinTone: showAllColors ? undefined : skinTone,
+      allowedColors: showAllColors ? undefined : allowedColors,
       size,
       maxPrice,
+      showAllColors,
       excludeProductIds: validExcludedIds,
     });
 
@@ -181,5 +196,6 @@ export const searchProducts = async ({
     };
   }
 };
+
 
 
