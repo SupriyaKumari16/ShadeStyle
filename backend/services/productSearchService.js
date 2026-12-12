@@ -6,6 +6,7 @@ export const searchProducts = async ({
   color,
   collection,
   skinTone,
+  allowedColors,
   size,
   maxPrice,
   excludeProductIds = [],
@@ -68,24 +69,54 @@ export const searchProducts = async ({
       index++;
     }
 
+    // Skin-tone compatibility filter
     if (skinTone && collection?.toLowerCase() !== "jewellery") {
       query += `
         AND EXISTS (
-          SELECT 1 FROM unnest(skin_tones) AS tone
-          WHERE LOWER(tone) = LOWER($${index})
+          SELECT 1
+          FROM unnest(skin_tones) AS tone
+          WHERE LOWER(TRIM(tone)) = LOWER($${index})
         )
       `;
+
       values.push(skinTone);
       index++;
+    }
+
+    // Strict approved-palette colour filter
+    if (
+      Array.isArray(allowedColors) &&
+      allowedColors.length > 0 &&
+      collection?.toLowerCase() !== "jewellery"
+    ) {
+      const normalizedColors = [
+        ...new Set(
+          allowedColors
+            .filter((value) => typeof value === "string")
+            .map((value) => value.trim().toLowerCase())
+            .filter(Boolean)
+        ),
+      ];
+
+      if (normalizedColors.length > 0) {
+        query += `
+          AND LOWER(TRIM(color)) = ANY($${index}::text[])
+        `;
+
+        values.push(normalizedColors);
+        index++;
+      }
     }
 
     if (size) {
       query += `
         AND EXISTS (
-          SELECT 1 FROM unnest(sizes) AS s
+          SELECT 1
+          FROM unnest(sizes) AS s
           WHERE LOWER(s) = LOWER($${index})
         )
       `;
+
       values.push(size);
       index++;
     }
@@ -102,9 +133,11 @@ export const searchProducts = async ({
 
     const validExcludedIds = [
       ...new Set(
-        excludeProductIds.filter(
-          (id) => Number.isInteger(Number(id)) && Number(id) > 0
-        ).map(Number)
+        excludeProductIds
+          .filter(
+            (id) => Number.isInteger(Number(id)) && Number(id) > 0
+          )
+          .map(Number)
       ),
     ];
 
@@ -119,15 +152,18 @@ export const searchProducts = async ({
     const result = await pool.query(query, values);
 
     console.log("AGENT PRODUCT SEARCH EXECUTED");
+
     console.log("SEARCH FILTERS:", {
       category,
       color: exactColor,
       collection,
       skinTone,
+      allowedColors,
       size,
       maxPrice,
       excludeProductIds: validExcludedIds,
     });
+
     console.log("PRODUCTS FOUND:", result.rows.length);
 
     return {
@@ -145,4 +181,5 @@ export const searchProducts = async ({
     };
   }
 };
+
 

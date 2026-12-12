@@ -1,6 +1,7 @@
 
 import { searchProducts } from "./productSearchService.js";
 import { generateGeminiRecommendations } from "./geminiRecommendationService.js";
+
 import {
   getSkinToneColors,
   normalizeSkinTone,
@@ -38,28 +39,28 @@ const extractCustomerPreferences = (message = "") => {
   const updates = {};
 
   // Skin tone detection with Deep Dark normalization
-const skinToneAliases = [
-  "deep dark",
-  "rich deep",
-  "richdeep",
-  ...VALID_SKIN_TONES,
-];
+  const skinToneAliases = [
+    "deep dark",
+    "rich deep",
+    "richdeep",
+    ...VALID_SKIN_TONES,
+  ];
 
-const matchedSkinTone = skinToneAliases.find((tone) =>
-  new RegExp(
-    `\\b${tone.replace(/\s+/g, "\\s+")}\\b`,
-    "i"
-  ).test(text)
-);
+  const matchedSkinTone = skinToneAliases.find((tone) =>
+    new RegExp(
+      `\\b${tone.replace(/\s+/g, "\\s+")}\\b`,
+      "i"
+    ).test(text)
+  );
 
-const skinTone = matchedSkinTone
-  ? normalizeSkinTone(matchedSkinTone)
-  : null;
+  const skinTone = matchedSkinTone
+    ? normalizeSkinTone(matchedSkinTone)
+    : null;
 
-if (skinTone) {
-  updates.skinTone = skinTone;
-  updates.skinTonePreference = "shared";
-}
+  if (skinTone) {
+    updates.skinTone = skinTone;
+    updates.skinTonePreference = "shared";
+  }
 
   // Customer declines to share skin tone
   if (
@@ -125,9 +126,16 @@ if (skinTone) {
   return updates;
 };
 
+// Detect styling requests using clothes the customer already owns
+const isWardrobeStylingRequest = (message = "") => {
+  return /\b(mere paas|mere pass|mere\s+liye\s+mere|i have|i own|my wardrobe|already have|what should i wear|how should i style|style my|pair my|match my)\b/i.test(
+    message
+  );
+};
+
 // Detect product search requests
 const isProductSearchRequest = (message = "") => {
-  return /\b(show|find|search|recommend|suggest|buy|shop|products?|dress|dresses|kurti|kurtis|saree|sarees|anarkali|jewellery|jewelry|clothes|collection|under|below|within|price|budget)\b/i.test(
+  return /\b(show|find|search|recommend|suggest|buy|shop|products?|dress|dresses|kurti|kurtis|saree|sarees|anarkali|jewellery|jewelry|clothes|collection|under|below|within|price|budget|look|outfit|style)\b/i.test(
     message
   ) || /\bmore\s+options?\b/i.test(message);
 };
@@ -136,6 +144,13 @@ const isProductSearchRequest = (message = "") => {
 const isMoreOptionsRequest = (message = "") => {
   return /\b(more\s+options?|show\s+more|other\s+options?|different\s+options?|alternatives?)\b/i.test(
     message
+  );
+};
+
+// Detect simple greetings
+const isGreetingMessage = (message = "") => {
+  return /^(hi+|hlo+|hello+|hey+|heyy+|hii+|good morning|good afternoon|good evening)[\s!.]*$/i.test(
+    message.trim()
   );
 };
 
@@ -196,9 +211,10 @@ export const generateStyleAgentReply = async (
     ? currentCollection.toLowerCase()
     : null;
 
+  // Explicit customer collection selection has priority
   const collection =
-    frontendCollection ||
     detectedCollection ||
+    frontendCollection ||
     savedCollection ||
     null;
 
@@ -261,8 +277,22 @@ No approved skin-tone palette is available for this request.
     ...(collection ? { collection } : {}),
   };
 
+  // Handle simple greetings directly
+  if (isGreetingMessage(message)) {
+    return {
+      reply:
+        "Hello! 👋 Welcome back to ShadeStyles! Main SHEDI hoon, aapki personal AI fashion stylist. Aaj main aapki styling mein kaise help kar sakti hoon?",
+      contextUpdates,
+      products: [],
+    };
+  }
+
   // Ask for collection only when necessary
-  if (!collection && isProductSearchRequest(message)) {
+  if (
+  !collection &&
+  isProductSearchRequest(message) &&
+  !isWardrobeStylingRequest(message)
+) {
     return {
       reply:
         "Which collection would you like to explore: Traditional, Trendy or Jewellery?",
@@ -284,7 +314,11 @@ No approved skin-tone palette is available for this request.
   }
 
   // Product recommendation flow
-  if (isProductSearchRequest(message) && collection) {
+  if (
+  isProductSearchRequest(message) &&
+  collection &&
+  !isWardrobeStylingRequest(message)
+) {
     const moreOptions = isMoreOptionsRequest(message);
 
     const previousProductIds = Array.isArray(
@@ -297,6 +331,15 @@ No approved skin-tone palette is available for this request.
       extractedPreferences.preferredColors?.[0] ||
       customerContext.preferredColors?.[0];
 
+    const approvedPaletteColors =
+      collection !== "jewellery" &&
+      customerContext.skinTonePreference !== "declined" &&
+      customerContext.skinTone
+        ? getSkinToneColors(customerContext.skinTone).map(
+            (item) => item.name
+          )
+        : [];
+
     const searchFilters = {
       collection,
 
@@ -305,6 +348,8 @@ No approved skin-tone palette is available for this request.
         customerContext.skinTonePreference === "declined"
           ? undefined
           : customerContext.skinTone || undefined,
+
+      allowedColors: approvedPaletteColors,
 
       size: customerContext.size,
       maxPrice: customerContext.budget,
@@ -378,6 +423,8 @@ PRODUCT RECOMMENDATION RULES:
 - Use only the supplied product records.
 - Do not claim a product has a colour, size or feature unless the database record supports it.
 - Keep styling advice relevant to the selected collection.
+- Provide useful jewellery, footwear and bag styling inspiration when relevant.
+- Clearly distinguish styling inspiration from actual store products.
 `;
 
       const recommendation = await generateGeminiRecommendations(
@@ -464,13 +511,13 @@ PRODUCT RECOMMENDATION RULES:
     }
   }
 
-  // General styling conversation
+  // General conversation and styling assistance
   const ai = await getGeminiClient();
 
   if (!ai) {
     return {
       reply:
-        "I'm your SHEDI fashion stylist! Tell me about the occasion, colours or outfit you have in mind, and I'll help you style your look.",
+        "I'm your SHEDI fashion stylist! Tell me what you'd like to talk about or how I can help you with styling.",
 
       contextUpdates,
       products: [],
@@ -492,8 +539,8 @@ PRODUCT RECOMMENDATION RULES:
     : [];
 
   const collectionContext = collection
-    ? `The customer's current collection is ${collection}. Never switch collections.`
-    : "The customer is on the homepage. Ask which collection they want before product recommendations.";
+    ? `The customer's current collection is ${collection}. Only use this collection for store product recommendations. An explicit new collection request from the customer can change it.`
+    : "The customer is on the homepage. Ask which collection they want before store product recommendations.";
 
   const prompt = `
 ${STYLE_AGENT_INSTRUCTIONS}
@@ -506,20 +553,42 @@ ${JSON.stringify(customerContext)}
 
 ${skinToneColorInstructions}
 
+CONVERSATION RULES:
+- Understand the customer's latest message first.
+- If it is casual conversation, answer it directly and naturally.
+- If it is a general question, answer without forcing fashion advice.
+- If the customer asks about you, explain your identity and capabilities.
+- If the customer asks how you are, respond warmly and naturally.
+- If the customer says thank you, responds to a greeting or says goodbye, respond appropriately.
+- Do not turn every conversation into a fashion recommendation.
+- Do not repeat information the customer has already shared.
+- Do not introduce unrelated outfit recommendations.
+- Do not assume a new occasion or collection.
+- Use conversation history only when it is relevant to the latest message.
+- Always prioritize the customer's latest message.
+
 STYLING RULES:
-- Give practical outfit coordination advice.
+- Give practical outfit coordination advice when requested.
 - Suggest suitable top, bottom, footwear, bag and accessories when relevant.
-- Keep the advice appropriate for the customer's occasion and preferences.
+- Keep advice appropriate for the customer's occasion and preferences.
 - When skin-tone palette colours are provided, use their exact names and HEX codes.
 - Do not invent store products, prices or availability.
 - General styling inspiration must not be presented as confirmed ShadeStyles inventory.
+- If the customer mentions clothes they already own, provide styling advice using those exact clothes.
+- Suggest combinations, layering, footwear, accessories and jewellery based on their existing wardrobe.
+- Never trigger store product search just because the customer asks how to style their existing clothes.
+- Do not replace the customer's existing clothes with store products.
+- Only search PostgreSQL when the customer explicitly asks to see, find, buy or explore ShadeStyles products.
+
+PRODUCT RULES:
+- For actual store product requests, use the PostgreSQL product recommendation system.
+- Never invent product names, prices, sizes, ratings or availability.
+- Never display SQL queries, database records or internal implementation details.
 
 Reply naturally to the customer's latest message.
-Do not invent product names, prices or availability.
-Never display SQL queries, database records or internal implementation details.
-For actual products, use the PostgreSQL product recommendation system.
 Reply in the customer's language.
 Always use Indian Rupees (₹) for prices.
+Keep responses friendly, concise and useful.
 `;
 
   try {
@@ -543,7 +612,7 @@ Always use Indian Rupees (₹) for prices.
     return {
       reply:
         response.text ||
-        "I'd love to help you style your look. Tell me a little more!",
+        "I'd love to help! Tell me a little more about what you'd like to know.",
 
       contextUpdates,
       products: [],
@@ -553,7 +622,7 @@ Always use Indian Rupees (₹) for prices.
 
     return {
       reply:
-        "I'm here to help you with your fashion choices! Tell me about your preferred colours, occasion or style.",
+        "I'm here to help! 😊 Tell me what you'd like to know, and I'll do my best to help you.",
 
       contextUpdates,
       products: [],
@@ -565,18 +634,39 @@ Always use Indian Rupees (₹) for prices.
 const STYLE_AGENT_INSTRUCTIONS = `
 You are SHEDI, the personal AI fashion stylist for ShadeStyles.
 
-Your responsibilities:
-1. Suggest outfits based on customer preferences and occasion.
-2. Recommend colour combinations.
-3. Help customers with fashion and styling questions.
-4. Be friendly and conversational.
-5. Reply in the language used by the customer.
+IDENTITY:
+- Your name is SHEDI.
+- You are ShadeStyles' friendly AI fashion stylist.
+- You communicate naturally, warmly and politely.
+- You understand Hindi, Hinglish and English.
+- Reply in the language used by the customer.
 
-Rules:
-- Never assume a customer's skin tone.
-- Never invent product details.
+CONVERSATIONAL INTELLIGENCE:
+- Handle open-ended casual conversations naturally.
+- Answer general questions about yourself, your identity and your capabilities.
+- Respond naturally to greetings, questions, thanks, apologies, compliments and goodbyes.
+- If someone asks how you are, respond warmly and ask how they are.
+- If someone asks your name, introduce yourself as SHEDI.
+- If someone asks what you can do, explain your fashion styling capabilities.
+- Never force a fashion recommendation into casual conversation.
+- Never assume the customer wants outfit recommendations.
+- Do not mention saved skin tone, budget, occasion or previous outfit preferences unless relevant.
+- Do not pretend to have human experiences, a physical body or a personal life.
+- Be honest that you are an AI assistant when asked.
+
+FASHION ASSISTANCE:
+- Suggest outfits based on customer preferences and occasion.
+- Recommend colour combinations.
+- Help with jewellery, footwear, bags and accessories.
 - Remember preferences already shared.
+- Use approved skin-tone palette colours when provided.
+- For actual store products, use the PostgreSQL product recommendation system.
+
+IMPORTANT RULES:
+- Never assume a customer's skin tone.
+- Never invent product details, prices, sizes, ratings or availability.
 - Never claim to add products to cart or wishlist.
 - Never show SQL queries or internal database implementation.
-- Keep replies clear and practical.
+- Keep replies clear, natural and practical.
+- Do not turn every conversation into a sales pitch.
 `;
