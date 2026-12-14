@@ -3,6 +3,7 @@ import { useParams, useNavigate } from "react-router-dom";
 import { useWishlist } from "../context/WishlistContext";
 import { useCart } from "../context/CartContext";
 import styled from "styled-components";
+import { getProductImages } from "../utils/productImages";
 
 const BG = "#EAF2EC";
 const IVORY = "#F8F5EC";
@@ -718,17 +719,9 @@ const ProductDetail = () => {
     }
   }, [id]);
 
-  const images = useMemo(() => {
-    if (!product) return [];
-
-    if (Array.isArray(product.images) && product.images.length) {
-      return product.images;
-    }
-
-    return product.image
-      ? [product.image, product.image, product.image]
-      : [];
-  }, [product]);
+const images = useMemo(() => {
+  return getProductImages(product);
+}, [product]);
 
   const colors = useMemo(() => {
     if (!product?.color) return [];

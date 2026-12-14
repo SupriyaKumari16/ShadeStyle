@@ -1,5 +1,5 @@
 
-import React from "react";
+// import React from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import styled from "styled-components";
 
@@ -7,6 +7,11 @@ import {
   skinToneData,
   normalizeSkinTone,
 } from "../../../shared/skinToneColors.js";
+
+// Collection images
+import JewelleryImage from "../assets/yourbestcolorpage/Jewellery .png";
+import TraditionalImage from "../assets/yourbestcolorpage/Traditional.png";
+import TrendyImage from "../assets/yourbestcolorpage/Trendy.png";
 
 /* =========================================================
    SECTION
@@ -269,7 +274,7 @@ const YourBestColors = () => {
   const { tone } = useParams();
   const navigate = useNavigate();
 
-  // Use the existing shared skin-tone configuration.
+  // Existing shared skin-tone configuration
   const selectedTone = normalizeSkinTone(tone) || "Fair";
 
   const currentTone =
@@ -365,8 +370,9 @@ const YourBestColors = () => {
 
         <CollectionCard onClick={handleTrendyClick}>
           <img
-            src="/images/trendy-collection.jpg"
+            src={TrendyImage}
             alt="Trendy Collection"
+            loading="lazy"
           />
 
           <div className="overlay">
@@ -379,8 +385,9 @@ const YourBestColors = () => {
 
         <CollectionCard onClick={handleTraditionalClick}>
           <img
-            src="/images/traditional-collection.jpg"
+            src={TraditionalImage}
             alt="Traditional Collection"
+            loading="lazy"
           />
 
           <div className="overlay">
@@ -393,8 +400,9 @@ const YourBestColors = () => {
 
         <CollectionCard onClick={handleJewelleryClick}>
           <img
-            src="/images/jewelry-collection.jpg"
+            src={JewelleryImage}
             alt="Jewellery Collection"
+            loading="lazy"
           />
 
           <div className="overlay">
@@ -408,3 +416,4 @@ const YourBestColors = () => {
 };
 
 export default YourBestColors;
+

@@ -1,3 +1,4 @@
+
 import { pool } from "../config/db.js";
 
 // GET ALL PRODUCTS + FILTERS
@@ -24,6 +25,7 @@ export const getProducts = async (req, res) => {
         sizes,
         skin_tones AS "skinTones",
         image,
+        images,
         created_at AS "createdAt",
         updated_at AS "updatedAt"
       FROM products
@@ -86,8 +88,7 @@ export const getProducts = async (req, res) => {
       paramIndex++;
     }
 
-    // Same behavior as MongoDB:
-    // newest products first
+    // Newest products first
     query += ` ORDER BY created_at DESC`;
 
     const result = await pool.query(query, values);
@@ -127,6 +128,7 @@ export const getProductById = async (req, res) => {
         sizes,
         skin_tones AS "skinTones",
         image,
+        images,
         created_at AS "createdAt",
         updated_at AS "updatedAt"
       FROM products

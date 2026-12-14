@@ -3,6 +3,10 @@ import styled from "styled-components";
 import { useSearchParams, useNavigate } from "react-router-dom";
 import { useWishlist } from "../context/WishlistContext";
 import { useCart } from "../context/CartContext";
+import { getProductImage } from "../utils/productImages";
+
+
+
 
 const recommendedColors = {
   fair: [
@@ -695,6 +699,22 @@ const TrendyCollection = () => {
           result.sort((a, b) => b.rating - a.rating);
         }
 
+        console.log(
+  "PEACH DEBUG:",
+  result.filter((product) =>
+    product.name.toLowerCase().includes("peach")
+  )
+);
+
+console.log(
+  "ALL TRENDY PRODUCTS:",
+  result.map((product) => ({
+    name: product.name,
+    color: product.color,
+    image: product.image,
+  }))
+);
+
         setProducts(result);
       } catch (error) {
         console.error("Products fetch error:", error);
@@ -849,10 +869,10 @@ const TrendyCollection = () => {
                 >
                   <ProductImage>
                     <img
-                      src={product.image}
-                      alt={product.name}
-                      loading="lazy"
-                    />
+  src={getProductImage(product.image)}
+  alt={product.name}
+  loading="lazy"
+/>
 
                     <Wishlist
                       type="button"

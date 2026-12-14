@@ -5,6 +5,7 @@ import styled, { keyframes } from "styled-components";
 import { AnimatePresence, motion } from "framer-motion";
 import { useCart } from "../context/CartContext";
 import { useWishlist } from "../context/WishlistContext";
+import { getProductImage } from "../utils/productImages";
 
 const API_URL = "http://localhost:5000/api/style-agent/chat";
 const SHEDI_STORAGE_KEY = "shedi_chat_session";
@@ -676,10 +677,10 @@ export default function SHEDIChat() {
                                 }}
                               >
                                 <img
-                                  src={product.image}
-                                  alt={product.name}
-                                  loading="lazy"
-                                />
+  src={getProductImage(product.image)}
+  alt={product.name}
+  loading="lazy"
+/>
                               </div>
 
                               <div className="details">
