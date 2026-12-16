@@ -1,7 +1,9 @@
 import React, { useState } from "react";
+import { useNavigate } from "react-router-dom";
 import styled from "styled-components";
 import { useWishlist } from "../context/WishlistContext";
 import { useCart } from "../context/CartContext";
+import { getProductImage } from "../utils/productImages";
 
 const BG = "#EAF2EC";
 const IVORY = "#F8F5EC";
@@ -313,6 +315,7 @@ const Wishlist = () => {
   const { addToCart } = useCart();
 
   const [selectedSizes, setSelectedSizes] = useState({});
+  const navigate = useNavigate();
 
   return (
     <Page>
@@ -366,7 +369,12 @@ const Wishlist = () => {
               return (
                 <ProductCard key={productId}>
                   <ImageWrapper>
-                    <img src={product.image} alt={product.name} />
+  <img
+    src={getProductImage(product.image)}
+    alt={product.name}
+    onClick={() => navigate(`/product/${productId}`)}
+    style={{ cursor: "pointer" }}
+  />
 
                     <RemoveButton
                       type="button"

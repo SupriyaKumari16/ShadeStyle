@@ -2,6 +2,7 @@ import React from "react";
 import { useNavigate } from "react-router-dom";
 import styled from "styled-components";
 import { useCart } from "../context/CartContext";
+import { getProductImage } from "../utils/productImages";
 
 const PAGE_BG = "#EAF2EC";
 const IVORY = "#F8F5EC";
@@ -370,12 +371,16 @@ const Cart = () => {
                 <CartItem
                   key={`${productId}-${item.selectedSize || "free"}`}
                 >
-                  <ProductImage>
-                    <img
-                      src={item.image}
-                      alt={item.name}
-                    />
-                  </ProductImage>
+                  
+<ProductImage>
+  <img
+    src={getProductImage(item.image)}
+    alt={item.name}
+    onClick={() => navigate(`/product/${productId}`)}
+    style={{ cursor: "pointer" }}
+  />
+</ProductImage>
+
 
                   <ProductInfo>
                     <ProductName>{item.name}</ProductName>

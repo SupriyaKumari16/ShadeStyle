@@ -2,6 +2,9 @@ import React, { useEffect, useMemo, useState } from "react";
 import styled from "styled-components";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import { useCart } from "../context/CartContext";
+import { getProductImage } from "../utils/productImages";
+import { useWishlist } from "../context/WishlistContext";
+
 const PAGE_BG = "#EAF2EC";
 const IVORY = "#F8F5EC";
 const SOFT_IVORY = "#F4F1E8";
@@ -286,6 +289,7 @@ const Page = styled.main`
     padding: 5rem 1.2rem 3rem;
   }
 `;
+
 const Breadcrumb = styled.div`
   display: flex;
   align-items: center;
@@ -853,6 +857,7 @@ const PageButton = styled.button`
 const TraditionalCollection = () => {
   const navigate = useNavigate();
   const { addToCart } = useCart();
+  const { isInWishlist, toggleWishlist } = useWishlist();
   const [searchParams] =
     useSearchParams();
   const skinTone =
@@ -890,8 +895,8 @@ const TraditionalCollection = () => {
     useState(urlColor);
   const [sort, setSort] =
     useState("recommended");
-  const [wishlist, setWishlist] =
-    useState([]);
+  // const [wishlist, setWishlist] =
+  //   useState([]);
   useEffect(() => {
     setSelectedColor(
       urlColor
@@ -1054,21 +1059,21 @@ const TraditionalCollection = () => {
     selectedColor,
     sort,
   ]);
-  const toggleWishlist =
-    (id) => {
-      setWishlist(
-        (previous) =>
-          previous.includes(id)
-            ? previous.filter(
-                (item) =>
-                  item !== id
-              )
-            : [
-                ...previous,
-                id,
-              ]
-      );
-    };
+  // const toggleWishlist =
+  //   (id) => {
+  //     setWishlist(
+  //       (previous) =>
+  //         previous.includes(id)
+  //           ? previous.filter(
+  //               (item) =>
+  //                 item !== id
+  //             )
+  //           : [
+  //               ...previous,
+  //               id,
+  //             ]
+  //     );
+  //   };
   const clearFilters =
     () => {
       setCategory("All");
@@ -1339,27 +1344,21 @@ const TraditionalCollection = () => {
                     >
                       <ProductImage>
                         <img
-                          src={
-                            product.image
-                          }
-                          alt={
-                            product.name
-                          }
-                          loading="lazy"
-                        />
+  src={getProductImage(product.image)}
+  alt={product.name}
+  loading="lazy"
+/>
                         <Wishlist
                           type="button"
                           onClick={(event) => {
                             event.stopPropagation();
-                            toggleWishlist(product._id);
+                            toggleWishlist(product);
                           }}
                           aria-label={
                             "Add to wishlist"
                           }
                         >
-                          {wishlist.includes(
-                            product._id
-                          )
+                          {isInWishlist(product._id)
                             ? "♥"
                             : "♡"}
                         </Wishlist>

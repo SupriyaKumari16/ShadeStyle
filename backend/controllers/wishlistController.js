@@ -20,7 +20,8 @@ export const getMyWishlist = async (req, res) => {
         p.color,
         p.sizes,
         p.skin_tones AS "skinTones",
-        p.image
+        p.image,
+        p.images
       FROM wishlist_items wi
       INNER JOIN products p
         ON p.id = wi.product_id

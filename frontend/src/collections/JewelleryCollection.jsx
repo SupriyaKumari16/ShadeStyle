@@ -6,6 +6,8 @@ import React, {
 import styled from "styled-components";
 import { useNavigate } from "react-router-dom";
 import { useCart } from "../context/CartContext";
+import { getProductImage } from "../utils/productImages";
+import { useWishlist } from "../context/WishlistContext";
 
 const PAGE_BG = "#EAF2EC";
 const IVORY = "#F8F5EC";
@@ -489,6 +491,7 @@ const PageButton = styled.button`
 const JewelleryCollection = () => {
   const navigate = useNavigate();
   const { addToCart } = useCart();
+const { isInWishlist, toggleWishlist } = useWishlist();
 
   const [category, setCategory] =
     useState("All");
@@ -507,9 +510,6 @@ const JewelleryCollection = () => {
 
   const [error, setError] =
     useState("");
-
-  const [wishlist, setWishlist] =
-    useState([]);
 
   const categories = [
     "All",
@@ -639,20 +639,6 @@ const JewelleryCollection = () => {
       sort,
     ]);
 
-  const toggleWishlist = (id) => {
-    setWishlist(
-      (previous) =>
-        previous.includes(id)
-          ? previous.filter(
-              (item) =>
-                item !== id
-            )
-          : [
-              ...previous,
-              id,
-            ]
-    );
-  };
 
   const clearFilters = () => {
     setCategory("All");
@@ -899,33 +885,28 @@ const JewelleryCollection = () => {
 
                     <ProductImage>
 
-                      <img
-                        src={
-                          product.image
-                        }
-                        alt={
-                          product.name
-                        }
-                        loading="lazy"
-                      />
+                    <img
+  src={getProductImage(product.image)}
+  alt={product.name}
+  loading="lazy"
+/>
 
-                      <Wishlist
-                        type="button"
-                        onClick={(event) => {
-                          event.stopPropagation();
+                      
+<Wishlist
+  type="button"
+  onClick={(event) => {
+    event.stopPropagation();
+    toggleWishlist(product);
+  }}
+  aria-label={
+    isInWishlist(product._id)
+      ? "Remove from wishlist"
+      : "Add to wishlist"
+  }
+>
+  {isInWishlist(product._id) ? "♥" : "♡"}
+</Wishlist>
 
-                          toggleWishlist(
-                            product._id
-                          );
-                        }}
-                        aria-label="Add to wishlist"
-                      >
-                        {wishlist.includes(
-                          product._id
-                        )
-                          ? "♥"
-                          : "♡"}
-                      </Wishlist>
 
                     </ProductImage>
 
