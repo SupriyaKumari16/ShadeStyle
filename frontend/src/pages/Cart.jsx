@@ -511,12 +511,12 @@ const Cart = () => {
                 </span>
               </Savings>
 
-              <PlaceOrder
-                type="button"
-                onClick={() => navigate("/checkout")}
-              >
-                PLACE ORDER
-              </PlaceOrder>
+            <PlaceOrder
+  type="button"
+  onClick={() => navigate("/payment")}
+>
+  PLACE ORDER
+</PlaceOrder>
 
               <SecureText>
                 🔒 Safe and secure payments

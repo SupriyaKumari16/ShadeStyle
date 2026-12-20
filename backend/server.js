@@ -4,6 +4,7 @@ import cors from "cors";
 import dotenv from "dotenv";
 
 import connectDB from "./config/db.js";
+
 import productRoutes from "./routes/productRoutes.js";
 import authRoutes from "./routes/authRoutes.js";
 import testRoutes from "./routes/testRoutes.js";
@@ -13,13 +14,19 @@ import orderRoutes from "./routes/orderRoutes.js";
 import cartRoutes from "./routes/cartRoutes.js";
 import wishlistRoutes from "./routes/wishlistRoutes.js";
 import styleAgentRoutes from "./routes/styleAgentRoutes.js";
+import paymentRoutes from "./routes/paymentRoutes.js";
+import orderChatRoutes from "./routes/orderChatRoutes.js";
+
+import {
+  razorpayWebhook,
+} from "./controllers/razorpayWebhookController.js";
 
 dotenv.config();
 
 const app = express();
 
 /* =========================
-   MIDDLEWARE
+   CORS
 ========================= */
 
 app.use(
@@ -28,6 +35,23 @@ app.use(
     credentials: true,
   })
 );
+
+/* =========================
+   RAZORPAY WEBHOOK
+   MUST BE BEFORE express.json()
+========================= */
+
+app.post(
+  "/api/payments/webhook",
+  express.raw({
+    type: "application/json",
+  }),
+  razorpayWebhook
+);
+
+/* =========================
+   NORMAL JSON MIDDLEWARE
+========================= */
 
 app.use(express.json());
 
@@ -69,9 +93,16 @@ app.use("/api/account", accountRoutes);
 app.use("/api/orders", orderRoutes);
 app.use("/api/cart", cartRoutes);
 app.use("/api/wishlist", wishlistRoutes);
+app.use("/api/order-chat", orderChatRoutes);
 
 /* =========================
-   AI STYLE AGENT ROUTE
+   PAYMENT ROUTES
+========================= */
+
+app.use("/api/payments", paymentRoutes);
+
+/* =========================
+   AI STYLE AGENT
 ========================= */
 
 app.use("/api/style-agent", styleAgentRoutes);
@@ -92,9 +123,10 @@ const startServer = async () => {
       );
     });
   } catch (error) {
-    console.error("Server startup failed.");
+    console.error("Server startup failed:", error);
     process.exit(1);
   }
 };
 
 startServer();
+

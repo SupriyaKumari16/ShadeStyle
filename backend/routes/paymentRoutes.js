@@ -3,6 +3,7 @@ import express from "express";
 
 import {
   createRazorpayOrder,
+  verifyRazorpayPayment,
 } from "../controllers/paymentController.js";
 
 import authMiddleware from "../middleware/authMiddleware.js";
@@ -16,5 +17,14 @@ router.post(
   createRazorpayOrder
 );
 
+// Verify Razorpay payment signature
+router.post(
+  "/verify-payment",
+  authMiddleware,
+  verifyRazorpayPayment
+);
+
 export default router;
+
+
 

@@ -40,6 +40,7 @@ import MyOrders from "./profile/MyOrders";
 import MyOrderDetails from "./profile/MyOrderDetails";
 import OrderUpdates from "./profile/OrderUpdates";
 import WriteReview from "./profile/WriteReview";
+import OrderHelpChat from "./profile/OrderHelpChat";
 
 import GlobalStyles from "./styles/GlobalStyles";
 import { dark } from "./styles/Themes";
@@ -176,6 +177,10 @@ function App() {
             path="/orders/:id"
             element={<MyOrderDetails />}
           />
+          <Route
+  path="/orders/:id/help/:itemId"
+  element={<OrderHelpChat />}
+/>
           <Route
             path="/orders/:id/updates"
             element={<OrderUpdates />}

@@ -1,6 +1,10 @@
+
 import React, { useEffect, useState } from "react";
 import { motion } from "framer-motion";
 import styled from "styled-components";
+
+const PINCODE_API =
+  "https://akshaysanmukhani.github.io/india-pincode-api/pincodes";
 
 const Form = ({
   onSave,
@@ -25,6 +29,7 @@ const Form = ({
   const [pincodeStatus, setPincodeStatus] = useState("idle");
   const [pincodeMessage, setPincodeMessage] = useState("");
 
+  // LOAD DEFAULT VALUES
   useEffect(() => {
     if (defaultValues) {
       setFormData({
@@ -42,26 +47,23 @@ const Form = ({
     }
   }, [defaultValues]);
 
+  // HANDLE INPUT CHANGES
   const handleChange = (e) => {
     const { name, value } = e.target;
 
     if (name === "pincode") {
-      const cleanedPincode = value.replace(/\D/g, "").slice(0, 6);
+      const cleanedPincode = value
+        .replace(/\D/g, "")
+        .slice(0, 6);
 
       setFormData((prev) => ({
         ...prev,
         pincode: cleanedPincode,
-        ...(cleanedPincode.length < 6
-          ? {
-              city: "",
-              state: "",
-            }
-          : {}),
+        city: "",
+        state: "",
       }));
 
-      setPincodeStatus(
-        cleanedPincode.length === 6 ? "loading" : "idle"
-      );
+      setPincodeStatus("idle");
       setPincodeMessage("");
 
       return;
@@ -86,70 +88,60 @@ const Form = ({
     }));
   };
 
+  // AUTOMATIC PINCODE VERIFICATION
   useEffect(() => {
     const pincode = formData.pincode;
 
     if (pincode.length !== 6) {
+      setPincodeStatus("idle");
+      setPincodeMessage("");
       return;
     }
 
-    let cancelled = false;
+    const controller = new AbortController();
 
     const fetchPincodeDetails = async () => {
       try {
         setPincodeStatus("loading");
-        setPincodeMessage("");
+        setPincodeMessage("Fetching city and state...");
 
         const response = await fetch(
-          `https://api.postalpincode.in/pincode/${pincode}`
+          `${PINCODE_API}/${pincode}.json`,
+          {
+            signal: controller.signal,
+          }
         );
 
         if (!response.ok) {
-          throw new Error("Pincode lookup failed");
+          throw new Error("Pincode not found");
         }
 
         const data = await response.json();
 
-        if (cancelled) return;
-
-        const result = data?.[0];
-
-        if (
-          result?.Status !== "Success" ||
-          !result?.PostOffice?.length
-        ) {
-          setFormData((prev) => ({
-            ...prev,
-            city: "",
-            state: "",
-          }));
-
-          setPincodeStatus("invalid");
-          setPincodeMessage("Pincode does not exist");
-
-          return;
+        if (!data?.state || !data?.district) {
+          throw new Error("Invalid pincode data");
         }
 
-        const postOffice = result.PostOffice[0];
+        const city = data.district
+          .toLowerCase()
+          .replace(/\b\w/g, (char) => char.toUpperCase());
+
+        const state = data.state
+          .toLowerCase()
+          .replace(/\b\w/g, (char) => char.toUpperCase());
 
         setFormData((prev) => ({
           ...prev,
-          city:
-            postOffice.District ||
-            postOffice.Block ||
-            "",
-          state: postOffice.State || "",
+          city,
+          state,
         }));
 
         setPincodeStatus("valid");
         setPincodeMessage("Pincode verified");
       } catch (error) {
-        if (cancelled) return;
+        if (error.name === "AbortError") return;
 
-        console.error(
-          "Pincode lookup error:",
-          error
-        );
+        console.error("Pincode lookup error:", error);
 
         setFormData((prev) => ({
           ...prev,
@@ -159,7 +151,7 @@ const Form = ({
 
         setPincodeStatus("invalid");
         setPincodeMessage(
-          "Unable to verify pincode"
+          "Unable to verify pincode. Please try again."
         );
       }
     };
@@ -167,10 +159,11 @@ const Form = ({
     fetchPincodeDetails();
 
     return () => {
-      cancelled = true;
+      controller.abort();
     };
   }, [formData.pincode]);
 
+  // HANDLE FORM SUBMISSION
   const handleSubmit = (e) => {
     e.preventDefault();
 
@@ -184,7 +177,9 @@ const Form = ({
     }
 
     if (formData.mobile.length !== 10) {
-      alert("⚠ Please enter a valid 10-digit Indian mobile number.");
+      alert(
+        "⚠ Please enter a valid 10-digit Indian mobile number."
+      );
       return;
     }
 
@@ -211,12 +206,21 @@ const Form = ({
     }
 
     if (pincodeStatus === "invalid") {
-      alert("⚠ Pincode does not exist.");
+      alert(
+        "⚠ Pincode verification failed. Please check your pincode."
+      );
       return;
     }
 
     if (pincodeStatus === "loading") {
-      alert("⚠ Please wait while the pincode is being verified.");
+      alert(
+        "⚠ Please wait while the pincode is being verified."
+      );
+      return;
+    }
+
+    if (!formData.city || !formData.state) {
+      alert("⚠ City and State could not be verified.");
       return;
     }
 
@@ -295,18 +299,9 @@ const Form = ({
           {/* NAME */}
 
           <InputGroup
-            initial={{
-              opacity: 0,
-              y: 15,
-            }}
-            animate={{
-              opacity: 1,
-              y: 0,
-            }}
-            transition={{
-              duration: 0.45,
-              delay: 0.15,
-            }}
+            initial={{ opacity: 0, y: 15 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.45, delay: 0.15 }}
           >
             <Label>Name</Label>
 
@@ -321,26 +316,15 @@ const Form = ({
           {/* MOBILE */}
 
           <InputGroup
-            initial={{
-              opacity: 0,
-              y: 15,
-            }}
-            animate={{
-              opacity: 1,
-              y: 0,
-            }}
-            transition={{
-              duration: 0.45,
-              delay: 0.2,
-            }}
+            initial={{ opacity: 0, y: 15 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.45, delay: 0.2 }}
           >
             <Label>
               Mobile Number
 
               {verified && (
-                <Verified>
-                  ✔ Verified
-                </Verified>
+                <Verified>✔ Verified</Verified>
               )}
             </Label>
 
@@ -358,9 +342,7 @@ const Form = ({
               <ChangeButton
                 type="button"
                 onClick={onChangeMobile}
-                whileTap={{
-                  scale: 0.95,
-                }}
+                whileTap={{ scale: 0.95 }}
               >
                 Change
               </ChangeButton>
@@ -370,18 +352,9 @@ const Form = ({
           {/* PINCODE */}
 
           <InputGroup
-            initial={{
-              opacity: 0,
-              y: 15,
-            }}
-            animate={{
-              opacity: 1,
-              y: 0,
-            }}
-            transition={{
-              duration: 0.45,
-              delay: 0.25,
-            }}
+            initial={{ opacity: 0, y: 15 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.45, delay: 0.25 }}
           >
             <Label>Pincode</Label>
 
@@ -395,9 +368,7 @@ const Form = ({
             />
 
             {pincodeMessage && (
-              <PincodeMessage
-                $status={pincodeStatus}
-              >
+              <PincodeMessage $status={pincodeStatus}>
                 {pincodeStatus === "valid" && "✔ "}
                 {pincodeStatus === "invalid" && "⚠ "}
                 {pincodeMessage}
@@ -408,18 +379,9 @@ const Form = ({
           {/* LOCALITY */}
 
           <InputGroup
-            initial={{
-              opacity: 0,
-              y: 15,
-            }}
-            animate={{
-              opacity: 1,
-              y: 0,
-            }}
-            transition={{
-              duration: 0.45,
-              delay: 0.3,
-            }}
+            initial={{ opacity: 0, y: 15 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.45, delay: 0.3 }}
           >
             <Label>Locality</Label>
 
@@ -427,24 +389,16 @@ const Form = ({
               name="locality"
               value={formData.locality}
               onChange={handleChange}
+              placeholder="Enter locality"
             />
           </InputGroup>
 
           {/* ADDRESS */}
 
           <InputGroup
-            initial={{
-              opacity: 0,
-              y: 15,
-            }}
-            animate={{
-              opacity: 1,
-              y: 0,
-            }}
-            transition={{
-              duration: 0.45,
-              delay: 0.35,
-            }}
+            initial={{ opacity: 0, y: 15 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.45, delay: 0.35 }}
           >
             <Label>Address</Label>
 
@@ -452,24 +406,16 @@ const Form = ({
               name="address"
               value={formData.address}
               onChange={handleChange}
+              placeholder="House no., street, building..."
             />
           </InputGroup>
 
           {/* CITY + STATE */}
 
           <InputRow
-            initial={{
-              opacity: 0,
-              y: 15,
-            }}
-            animate={{
-              opacity: 1,
-              y: 0,
-            }}
-            transition={{
-              duration: 0.45,
-              delay: 0.4,
-            }}
+            initial={{ opacity: 0, y: 15 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.45, delay: 0.4 }}
           >
             <InputGroup>
               <Label>City</Label>
@@ -478,6 +424,7 @@ const Form = ({
                 name="city"
                 value={formData.city}
                 onChange={handleChange}
+                placeholder="Automatically filled"
               />
             </InputGroup>
 
@@ -490,11 +437,48 @@ const Form = ({
                 onChange={handleChange}
               >
                 <option value="">--Select--</option>
-                <option>Bihar</option>
-                <option>Jharkhand</option>
-                <option>UP</option>
-                <option>Maharashtra</option>
-                <option>Delhi</option>
+                <option value="Andhra Pradesh">Andhra Pradesh</option>
+                <option value="Arunachal Pradesh">Arunachal Pradesh</option>
+                <option value="Assam">Assam</option>
+                <option value="Bihar">Bihar</option>
+                <option value="Chhattisgarh">Chhattisgarh</option>
+                <option value="Goa">Goa</option>
+                <option value="Gujarat">Gujarat</option>
+                <option value="Haryana">Haryana</option>
+                <option value="Himachal Pradesh">Himachal Pradesh</option>
+                <option value="Jharkhand">Jharkhand</option>
+                <option value="Karnataka">Karnataka</option>
+                <option value="Kerala">Kerala</option>
+                <option value="Madhya Pradesh">Madhya Pradesh</option>
+                <option value="Maharashtra">Maharashtra</option>
+                <option value="Manipur">Manipur</option>
+                <option value="Meghalaya">Meghalaya</option>
+                <option value="Mizoram">Mizoram</option>
+                <option value="Nagaland">Nagaland</option>
+                <option value="Odisha">Odisha</option>
+                <option value="Punjab">Punjab</option>
+                <option value="Rajasthan">Rajasthan</option>
+                <option value="Sikkim">Sikkim</option>
+                <option value="Tamil Nadu">Tamil Nadu</option>
+                <option value="Telangana">Telangana</option>
+                <option value="Tripura">Tripura</option>
+                <option value="Uttar Pradesh">Uttar Pradesh</option>
+                <option value="Uttarakhand">Uttarakhand</option>
+                <option value="West Bengal">West Bengal</option>
+                <option value="Andaman and Nicobar Islands">
+                  Andaman and Nicobar Islands
+                </option>
+                <option value="Chandigarh">Chandigarh</option>
+                <option value="Dadra and Nagar Haveli and Daman and Diu">
+                  Dadra and Nagar Haveli and Daman and Diu
+                </option>
+                <option value="Delhi">Delhi</option>
+                <option value="Jammu and Kashmir">
+                  Jammu and Kashmir
+                </option>
+                <option value="Ladakh">Ladakh</option>
+                <option value="Lakshadweep">Lakshadweep</option>
+                <option value="Puducherry">Puducherry</option>
               </Select>
             </InputGroup>
           </InputRow>
@@ -502,12 +486,15 @@ const Form = ({
           {/* SAVE */}
 
           <ButtonWrapper
-            whileTap={{
-              scale: 0.97,
-            }}
+            whileTap={{ scale: 0.97 }}
           >
-            <SaveButton type="submit">
-              SAVE DETAILS
+            <SaveButton
+              type="submit"
+              disabled={pincodeStatus === "loading"}
+            >
+              {pincodeStatus === "loading"
+                ? "VERIFYING PINCODE..."
+                : "SAVE DETAILS"}
             </SaveButton>
           </ButtonWrapper>
 
@@ -575,8 +562,7 @@ const ModalBox = styled(motion.div)`
 
   position: relative;
 
-  box-shadow:
-    0 8px 28px rgba(18, 51, 51, 0.2);
+  box-shadow: 0 8px 28px rgba(18, 51, 51, 0.2);
 
   box-sizing: border-box;
 
@@ -609,7 +595,6 @@ const BackButton = styled(motion.button)`
   top: 12px;
 
   background: transparent;
-
   border: none;
 
   color: ${({ theme }) =>
@@ -618,7 +603,6 @@ const BackButton = styled(motion.button)`
   font-size: 26px;
 
   cursor: pointer;
-
   padding: 2px 6px;
 
   z-index: 2;
@@ -635,7 +619,6 @@ const Title = styled(motion.h2)`
     theme.text || "#123333"};
 
   font-size: 20px;
-
   font-weight: 600;
 
   margin: 0 30px 18px;
@@ -673,9 +656,7 @@ const Label = styled.label`
     theme.text || "#123333"};
 
   font-size: 14px;
-
   margin-bottom: 5px;
-
   font-weight: 500;
 `;
 
@@ -703,7 +684,6 @@ const Input = styled.input`
     theme.body || "#F1F5F2"};
 
   outline: none;
-
   box-sizing: border-box;
 
   transition:
@@ -714,8 +694,7 @@ const Input = styled.input`
     border-color: ${({ theme }) =>
       theme.text || "#123333"};
 
-    box-shadow:
-      0 0 0 3px
+    box-shadow: 0 0 0 3px
       ${({ theme }) =>
         theme.textRgba
           ? `rgba(${theme.textRgba}, 0.08)`
@@ -756,11 +735,8 @@ const Textarea = styled.textarea`
     theme.body || "#F1F5F2"};
 
   outline: none;
-
   resize: none;
-
   box-sizing: border-box;
-
   font-family: inherit;
 
   transition:
@@ -771,8 +747,7 @@ const Textarea = styled.textarea`
     border-color: ${({ theme }) =>
       theme.text || "#123333"};
 
-    box-shadow:
-      0 0 0 3px
+    box-shadow: 0 0 0 3px
       ${({ theme }) =>
         theme.textRgba
           ? `rgba(${theme.textRgba}, 0.08)`
@@ -791,7 +766,7 @@ const InputRow = styled(motion.div)`
 
   width: 100%;
 
-  .input-group {
+  & > div {
     flex: 1;
   }
 
@@ -825,9 +800,7 @@ const Select = styled.select`
     theme.body || "#F1F5F2"};
 
   outline: none;
-
   box-sizing: border-box;
-
   cursor: pointer;
 
   &:focus {
@@ -842,6 +815,7 @@ const Select = styled.select`
 
 const PincodeMessage = styled.span`
   margin-top: 5px;
+
   font-size: 12px;
   font-weight: 600;
 
@@ -861,7 +835,6 @@ const Verified = styled.span`
   color: #27833f;
 
   font-weight: 700;
-
   margin-left: 8px;
 
   font-size: 13px;
@@ -875,7 +848,6 @@ const ChangeButton = styled(motion.button)`
   align-self: flex-start;
 
   margin-top: 6px;
-
   padding: 6px 12px;
 
   font-size: 12px;
@@ -887,7 +859,6 @@ const ChangeButton = styled(motion.button)`
     theme.grey || "#D2E0DC"};
 
   border: none;
-
   border-radius: 6px;
 
   cursor: pointer;
@@ -919,13 +890,10 @@ const SaveButton = styled.button`
   padding: 14px;
 
   border-radius: 12px;
-
   border: none;
 
   font-size: 15px;
-
   cursor: pointer;
-
   font-weight: 600;
 
   transition:
@@ -936,11 +904,16 @@ const SaveButton = styled.button`
   &:hover {
     opacity: 0.92;
 
-    box-shadow:
-      0 6px 18px
+    box-shadow: 0 6px 18px
       ${({ theme }) =>
         theme.textRgba
           ? `rgba(${theme.textRgba}, 0.18)`
           : "rgba(18, 51, 51, 0.18)"};
   }
+
+  &:disabled {
+    opacity: 0.6;
+    cursor: not-allowed;
+  }
 `;
+

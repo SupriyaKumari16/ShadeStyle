@@ -1,11 +1,9 @@
+
 import React, { useEffect, useState } from "react";
 import { motion } from "framer-motion";
 import { useNavigate, useParams } from "react-router-dom";
 import styled from "styled-components";
-
-/* =====================================================
-   MY ORDER DETAILS
-===================================================== */
+import { getProductImages } from "../utils/productImages";
 
 const MyOrderDetails = () => {
   const navigate = useNavigate();
@@ -13,15 +11,11 @@ const MyOrderDetails = () => {
 
   const [deliveryOpen, setDeliveryOpen] = useState(true);
   const [priceOpen, setPriceOpen] = useState(true);
-
   const [order, setOrder] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
 
-  /* =====================================================
-     GET ORDER FROM BACKEND
-  ===================================================== */
-
+  // FETCH ORDER DETAILS
   useEffect(() => {
     const fetchOrder = async () => {
       try {
@@ -54,53 +48,35 @@ const MyOrderDetails = () => {
         }
 
         setOrder(data.order);
-      } catch (error) {
-        console.error("Get order details error:", error);
-
-        setError(
-          error.message || "Unable to load order details"
-        );
+      } catch (err) {
+        console.error("Get order details error:", err);
+        setError(err.message || "Unable to load order details");
       } finally {
         setLoading(false);
       }
     };
 
-    if (id) {
-      fetchOrder();
-    }
+    if (id) fetchOrder();
   }, [id, navigate]);
 
-  /* =====================================================
-     LOADING
-  ===================================================== */
-
+  // LOADING
   if (loading) {
     return (
       <Page>
         <LoadingWrapper>
-          <LoadingText>
-            Loading order details...
-          </LoadingText>
+          <LoadingText>Loading order details...</LoadingText>
         </LoadingWrapper>
       </Page>
     );
   }
 
-  /* =====================================================
-     ERROR
-  ===================================================== */
-
+  // ERROR
   if (error || !order) {
     return (
       <Page>
         <ErrorWrapper>
-          <ErrorTitle>
-            Unable to load order
-          </ErrorTitle>
-
-          <ErrorText>
-            {error || "Order not found"}
-          </ErrorText>
+          <ErrorTitle>Unable to load order</ErrorTitle>
+          <ErrorText>{error || "Order not found"}</ErrorText>
 
           <BackButton
             whileHover={{ y: -2 }}
@@ -114,45 +90,32 @@ const MyOrderDetails = () => {
     );
   }
 
-  /* =====================================================
-     ORDER DATA
-  ===================================================== */
-
-  const items = Array.isArray(order.items)
-    ? order.items
-    : [];
+  // ORDER DATA
+  const items = Array.isArray(order.items) ? order.items : [];
 
   const statusMap = {
-    PLACED: "On the way",
+    PLACED: "Order Placed",
+    SHIPPED: "Shipped",
+    OUT_FOR_DELIVERY: "Out for Delivery",
     DELIVERED: "Delivered",
     CANCELLED: "Cancelled",
     RETURNED: "Returned",
   };
 
   const displayStatus =
-    statusMap[order.status] || order.status;
+    statusMap[order.status] || order.status || "Order Placed";
 
-  const isDelivered =
-    order.status === "DELIVERED";
+  const isDelivered = order.status === "DELIVERED";
+  const isCancelled = order.status === "CANCELLED";
+  const isReturned = order.status === "RETURNED";
 
-  const isCancelled =
-    order.status === "CANCELLED";
-
-  const isReturned =
-    order.status === "RETURNED";
-
-  /* =====================================================
-     DATE HELPERS
-  ===================================================== */
-
+  // DATE
   const formatDate = (dateValue) => {
     if (!dateValue) return "—";
 
     const date = new Date(dateValue);
 
-    if (Number.isNaN(date.getTime())) {
-      return "—";
-    }
+    if (Number.isNaN(date.getTime())) return "—";
 
     return date.toLocaleDateString("en-IN", {
       day: "2-digit",
@@ -161,12 +124,11 @@ const MyOrderDetails = () => {
     });
   };
 
-  const orderDate = formatDate(order.createdAt);
+  const orderDate = formatDate(
+    order.createdAt || order.created_at
+  );
 
-  /* =====================================================
-     PRICE
-  ===================================================== */
-
+  // PRICE
   const subtotal = items.reduce(
     (total, item) =>
       total +
@@ -176,22 +138,17 @@ const MyOrderDetails = () => {
   );
 
   const deliveryCharge = Number(
-    order.deliveryCharge || 0
+    order.deliveryCharge ?? order.delivery_charge ?? 0
   );
 
   const totalAmount = Number(
-    order.totalAmount || 0
+    order.totalAmount ?? order.total_amount ?? subtotal + deliveryCharge
   );
 
-  const listingPrice = Math.round(
-    subtotal * 1.25
-  );
-
-  const specialPrice = subtotal;
-
-  /* =====================================================
-     PAYMENT METHOD
-  ===================================================== */
+  // PAYMENT
+  const rawPaymentMethod = String(
+    order.paymentMethod || order.payment_method || ""
+  ).toLowerCase();
 
   const paymentMethodMap = {
     cod: "Cash on Delivery",
@@ -201,464 +158,314 @@ const MyOrderDetails = () => {
   };
 
   const paymentMethod =
-    paymentMethodMap[order.paymentMethod] ||
+    paymentMethodMap[rawPaymentMethod] ||
     order.paymentMethod ||
+    order.payment_method ||
     "—";
 
-  /* =====================================================
-     RETURN DATE
-  ===================================================== */
+  const rawPaymentStatus = String(
+    order.paymentStatus || order.payment_status || ""
+  ).toUpperCase();
 
-  const returnDate = isDelivered
-    ? formatDate(
-        new Date(
-          new Date(order.createdAt).getTime() +
-            7 * 24 * 60 * 60 * 1000
-        )
-      )
-    : null;
+  const paymentStatusText =
+    rawPaymentMethod === "cod" && rawPaymentStatus === "PENDING"
+      ? "Pay on delivery"
+      : rawPaymentStatus === "PAID"
+      ? "Paid"
+      : rawPaymentStatus === "FAILED"
+      ? "Payment failed"
+      : "Pending";
+
+  // DELIVERY ADDRESS
+  let address = order.deliveryAddress || order.delivery_address || {};
+
+  if (typeof address === "string") {
+    try {
+      address = JSON.parse(address);
+    } catch {
+      address = {};
+    }
+  }
+
+  const addressLine =
+    address.addressLine || address.address_line || "";
+
+  const locality = address.locality || "";
+  const landmark = address.landmark || "";
+  const city = address.city || "";
+  const state = address.state || "";
+  const pincode = address.pincode || "";
+  const customerName = address.name || "";
+  const customerMobile = address.mobile || "";
+  const addressType = address.addressType || address.address_type || "";
+
+  const fullAddress = [
+    addressLine,
+    locality,
+    landmark,
+    city,
+    state,
+    pincode,
+  ]
+    .filter(Boolean)
+    .join(", ");
+
+  // PRODUCT IMAGE
+  const resolveProductImage = (item) => {
+    const imageName =
+      item.productImage ||
+      item.product_image ||
+      item.image ||
+      "";
+
+    const images = getProductImages({
+      images: Array.isArray(item.images) ? item.images : [],
+      image: imageName,
+    });
+
+    return images[0] || "";
+  };
+
+  // ORDER TIMELINE
+  const timelineSteps = [
+    { status: "PLACED", title: "Order Placed" },
+    { status: "SHIPPED", title: "Shipped" },
+    { status: "OUT_FOR_DELIVERY", title: "Out for Delivery" },
+    { status: "DELIVERED", title: "Delivered" },
+  ];
+
+  const currentStep = timelineSteps.findIndex(
+    (step) => step.status === order.status
+  );
 
   return (
     <Page>
       <Main>
-
-        {/* =================================================
-            BREADCRUMB
-        ================================================= */}
-
         <Breadcrumb>
-
-          <BreadcrumbItem
-            onClick={() => navigate("/")}
-          >
+          <BreadcrumbItem onClick={() => navigate("/")}>
             Home
           </BreadcrumbItem>
-
           <Arrow>›</Arrow>
 
-          <BreadcrumbItem
-            onClick={() =>
-              navigate("/account")
-            }
-          >
+          <BreadcrumbItem onClick={() => navigate("/account")}>
             My Account
           </BreadcrumbItem>
-
           <Arrow>›</Arrow>
 
-          <BreadcrumbItem
-            onClick={() =>
-              navigate("/orders")
-            }
-          >
+          <BreadcrumbItem onClick={() => navigate("/orders")}>
             My Orders
           </BreadcrumbItem>
-
           <Arrow>›</Arrow>
 
-          <Current>
-            {order.orderId}
-          </Current>
-
+          <Current>{order.orderId || `SS${order.id}`}</Current>
         </Breadcrumb>
 
-        {/* =================================================
-            MAIN GRID
-        ================================================= */}
-
         <MainGrid>
-
-          {/* =================================================
-              LEFT COLUMN
-          ================================================= */}
-
+          {/* LEFT COLUMN */}
           <LeftColumn>
-
-            {/* =================================================
-                PRODUCTS
-            ================================================= */}
-
             {items.map((item, index) => {
-
-              const itemStatus = displayStatus;
+              const productImage = resolveProductImage(item);
 
               return (
-                <ProductCard
-                  key={
-                    item.id ||
-                    `${item.productId}-${index}`
-                  }
-                >
-
-                  {/* PRODUCT HEADER */}
-
+                <ProductCard key={item.id || `${item.productId}-${index}`}>
                   <ProductHeader>
-
                     <ProductInformation>
-
                       <ProductName>
-                        {item.productName}
+                        {item.productName || item.product_name}
                       </ProductName>
 
                       <ProductColor>
-                        {item.selectedSize
-                          ? `Size: ${item.selectedSize}`
-                          : "Size: —"}
+                        Size: {item.selectedSize || item.selected_size || "—"}
                       </ProductColor>
 
-                      <Seller>
-                        Seller: ShadeStyle
-                      </Seller>
+                      <Seller>Seller: ShadeStyle</Seller>
 
                       <ProductMeta>
-                        Quantity:{" "}
-                        {item.quantity}
+                        Quantity: {item.quantity}
                       </ProductMeta>
 
                       <ProductPrice>
-                        ₹
-                        {Number(
-                          item.price || 0
-                        ).toLocaleString(
-                          "en-IN"
-                        )}
+                        ₹{Number(item.price || 0).toLocaleString("en-IN")}
                       </ProductPrice>
-
                     </ProductInformation>
 
                     <ProductImageWrapper>
-
-                      <ProductImage
-                        src={
-                          item.productImage
-                        }
-                        alt={
-                          item.productName
-                        }
-                        onError={(e) => {
-                          e.currentTarget.style.display =
-                            "none";
-                        }}
-                      />
-
+                      {productImage ? (
+                        <ProductImage
+                          src={productImage}
+                          alt={item.productName || item.product_name || "Product"}
+                          onError={(e) => {
+                            e.currentTarget.style.display = "none";
+                          }}
+                        />
+                      ) : (
+                        <ImageFallback>
+                          Image unavailable
+                        </ImageFallback>
+                      )}
                     </ProductImageWrapper>
-
                   </ProductHeader>
 
-                  {/* =================================================
-                      ORDER TIMELINE
-                  ================================================= */}
-
+                  {/* TIMELINE */}
                   <TimelineSection>
-
-                    <TimelineItem
-                      $active={!isCancelled}
-                    >
-
-                      <TimelineDot
-                        $active={!isCancelled}
-                      >
-                        {!isCancelled
-                          ? "✓"
-                          : "✕"}
-                      </TimelineDot>
-
-                      <TimelineContent>
-
-                        <TimelineTitle>
-                          {isCancelled
-                            ? "Order Cancelled"
-                            : "Order Confirmed"}
-                        </TimelineTitle>
-
-                        <TimelineDate>
-                          {orderDate}
-                        </TimelineDate>
-
-                      </TimelineContent>
-
-                    </TimelineItem>
-
-                    {!isCancelled &&
-                      !isReturned && (
-                        <TimelineLine />
-                      )}
-
-                    {isDelivered && (
-                      <TimelineItem $active>
-
-                        <TimelineDot $active>
-                          ✓
-                        </TimelineDot>
-
-                        <TimelineContent>
-
-                          <TimelineTitle>
-                            Delivered
-                          </TimelineTitle>
-
-                          <TimelineDate>
-                            {orderDate}
-                          </TimelineDate>
-
-                        </TimelineContent>
-
-                      </TimelineItem>
-                    )}
-
-                    {order.status ===
-                      "PLACED" && (
+                    {isCancelled || isReturned ? (
                       <TimelineItem>
-
-                        <TimelineDot>
-                          •
+                        <TimelineDot $cancelled>
+                          {isCancelled ? "✕" : "↩"}
                         </TimelineDot>
 
                         <TimelineContent>
-
                           <TimelineTitle>
-                            On the way
+                            {displayStatus}
                           </TimelineTitle>
-
-                          <TimelineDate>
-                            Expected soon
-                          </TimelineDate>
-
+                          <TimelineDate>{orderDate}</TimelineDate>
                         </TimelineContent>
-
                       </TimelineItem>
+                    ) : (
+                      timelineSteps.map((step, stepIndex) => {
+                        const active =
+                          currentStep >= 0 && stepIndex <= currentStep;
+
+                        const isCurrent =
+                          currentStep === stepIndex;
+
+                        if (
+                          currentStep === -1 &&
+                          step.status !== "PLACED"
+                        ) {
+                          return null;
+                        }
+
+                        return (
+                          <React.Fragment key={step.status}>
+                            <TimelineItem>
+                              <TimelineDot $active={active}>
+                                {active ? "✓" : "•"}
+                              </TimelineDot>
+
+                              <TimelineContent>
+                                <TimelineTitle>
+                                  {step.title}
+                                </TimelineTitle>
+
+                                <TimelineDate>
+                                  {active
+                                    ? orderDate
+                                    : isCurrent
+                                    ? orderDate
+                                    : "Pending"}
+                                </TimelineDate>
+                              </TimelineContent>
+                            </TimelineItem>
+
+                            {stepIndex < timelineSteps.length - 1 &&
+                              (currentStep >= stepIndex + 1) && (
+                                <TimelineLine />
+                              )}
+                          </React.Fragment>
+                        );
+                      })
                     )}
-
-                    {isCancelled && (
-                      <TimelineItem
-                        $cancelled
-                      >
-
-                        <TimelineDot
-                          $cancelled
-                        >
-                          ✕
-                        </TimelineDot>
-
-                        <TimelineContent>
-
-                          <TimelineTitle>
-                            Order Cancelled
-                          </TimelineTitle>
-
-                          <TimelineDate>
-                            {orderDate}
-                          </TimelineDate>
-
-                        </TimelineContent>
-
-                      </TimelineItem>
-                    )}
-
-                    {isReturned && (
-                      <TimelineItem
-                        $cancelled
-                      >
-
-                        <TimelineDot
-                          $cancelled
-                        >
-                          ↩
-                        </TimelineDot>
-
-                        <TimelineContent>
-
-                          <TimelineTitle>
-                            Order Returned
-                          </TimelineTitle>
-
-                          <TimelineDate>
-                            {orderDate}
-                          </TimelineDate>
-
-                        </TimelineContent>
-
-                      </TimelineItem>
-                    )}
-
                   </TimelineSection>
 
-                  {/* SEE ALL UPDATES */}
-
                   <UpdatesButton
-                    whileHover={{
-                      x: 4,
-                    }}
-                    whileTap={{
-                      scale: 0.98,
-                    }}
+                    whileHover={{ x: 4 }}
+                    whileTap={{ scale: 0.98 }}
                     onClick={() =>
                       navigate(
-                        `/orders/${order.orderId}/updates`
+                        `/orders/${order.orderId || `SS${order.id}`}/updates`
                       )
                     }
                   >
-                    See All Updates
-                    <span>›</span>
+                    See All Updates <span>›</span>
                   </UpdatesButton>
 
-                  {/* RETURN POLICY */}
-
-                  {!isCancelled &&
-                    !isReturned &&
-                    isDelivered &&
-                    returnDate && (
-                      <ReturnPolicy>
-                        Return policy ends on{" "}
-                        <strong>
-                          {returnDate}
-                        </strong>
-                      </ReturnPolicy>
-                    )}
-
-                  {/* CHAT */}
+                  {isDelivered && (
+                    <ReturnPolicy>
+                      Check the return policy for this product.
+                    </ReturnPolicy>
+                  )}
 
                   <ChatSection>
-
                     <ChatButton
-                      whileHover={{
-                        y: -2,
-                      }}
-                      whileTap={{
-                        scale: 0.97,
-                      }}
-                    >
-                      <ChatIcon>
-                        ◯
-                      </ChatIcon>
-
-                      Chat with us
-                    </ChatButton>
-
+  whileHover={{ y: -2 }}
+  whileTap={{ scale: 0.97 }}
+  onClick={() =>
+    navigate(
+      `/orders/${order.orderId || `SS${order.id}`}/help/${item.id}`
+    )
+  }
+>
+  <ChatIcon>◯</ChatIcon>
+  Chat with us
+</ChatButton>
                   </ChatSection>
-
                 </ProductCard>
               );
             })}
 
-            {/* =================================================
-                RATE EXPERIENCE
-            ================================================= */}
-
+            {/* REVIEW */}
             {isDelivered && (
               <ReviewCard>
-
-                <ReviewTitle>
-                  Rate your experience
-                </ReviewTitle>
+                <ReviewTitle>Rate your experience</ReviewTitle>
 
                 <ReviewBox>
-
                   <ReviewHeader>
-
-                    <ReviewIcon>
-                      ♧
-                    </ReviewIcon>
-
-                    <ReviewText>
-                      Write a product review
-                    </ReviewText>
-
+                    <ReviewIcon>♧</ReviewIcon>
+                    <ReviewText>Write a product review</ReviewText>
                   </ReviewHeader>
 
                   <ReviewBottom>
-
-                    <RatingText>
-                      Terrible
-                    </RatingText>
+                    <RatingText>Terrible</RatingText>
 
                     <Stars>
-
-                      <Star $active>
-                        ★
-                      </Star>
-
-                      <Star>★</Star>
-
-                      <Star>★</Star>
-
-                      <Star>★</Star>
-
-                      <Star>★</Star>
-
+                      {[1, 2, 3, 4, 5].map((star) => (
+                        <Star key={star} $active={star === 1}>
+                          ★
+                        </Star>
+                      ))}
                     </Stars>
 
                     <WriteReview
-                      whileHover={{
-                        scale: 1.02,
-                      }}
-                      whileTap={{
-                        scale: 0.97,
-                      }}
+                      whileHover={{ scale: 1.02 }}
+                      whileTap={{ scale: 0.97 }}
                       onClick={() =>
                         navigate(
-                          `/orders/${order.orderId}/review`
+                          `/orders/${order.orderId || `SS${order.id}`}/review`
                         )
                       }
                     >
                       ✎ Write review
                     </WriteReview>
-
                   </ReviewBottom>
-
                 </ReviewBox>
-
               </ReviewCard>
             )}
 
-            {/* =================================================
-                ORDER ID
-            ================================================= */}
-
             <OrderIdBox>
-
-              Order #{order.orderId}
+              Order #{order.orderId || `SS${order.id}`}
 
               <CopyButton
                 onClick={() =>
                   navigator.clipboard?.writeText(
-                    order.orderId
+                    order.orderId || `SS${order.id}`
                   )
                 }
               >
                 ▣
               </CopyButton>
-
             </OrderIdBox>
-
           </LeftColumn>
 
-          {/* =================================================
-              RIGHT COLUMN
-          ================================================= */}
-
+          {/* RIGHT COLUMN */}
           <RightColumn>
-
-            {/* =================================================
-                DELIVERY DETAILS
-            ================================================= */}
-
+            {/* DELIVERY DETAILS */}
             <InfoCard>
-
               <InfoHeader
-                onClick={() =>
-                  setDeliveryOpen(
-                    !deliveryOpen
-                  )
-                }
+                onClick={() => setDeliveryOpen(!deliveryOpen)}
               >
-
                 <div>
-
-                  <InfoTitle>
-                    Delivery details
-                  </InfoTitle>
-
+                  <InfoTitle>Delivery details</InfoTitle>
                   <InfoSubtitle>
                     {isDelivered
                       ? "Delivered to you"
@@ -666,202 +473,107 @@ const MyOrderDetails = () => {
                       ? "Order cancelled"
                       : isReturned
                       ? "Order returned"
-                      : "Delivery in progress"}
+                      : "Delivery information"}
                   </InfoSubtitle>
-
                 </div>
 
-                <Toggle>
-                  {deliveryOpen
-                    ? "⌃"
-                    : "⌄"}
-                </Toggle>
-
+                <Toggle>{deliveryOpen ? "⌃" : "⌄"}</Toggle>
               </InfoHeader>
 
               {deliveryOpen && (
                 <DeliveryContent>
-
                   <DeliveryRow>
-
-                    <DeliveryIcon>
-                      ⌂
-                    </DeliveryIcon>
+                    <DeliveryIcon>⌂</DeliveryIcon>
 
                     <DeliveryText>
-
-                      <strong>
-                        Delivery Address
-                      </strong>
-
+                      <strong>Delivery Address</strong>
                       <span>
-                        ShadeStyle Customer,
-                        India
+                        {fullAddress || "Address unavailable"}
                       </span>
 
+                      {addressType && (
+                        <AddressType>{addressType}</AddressType>
+                      )}
                     </DeliveryText>
-
                   </DeliveryRow>
 
                   <DeliveryRow>
-
-                    <DeliveryIcon>
-                      ♙
-                    </DeliveryIcon>
+                    <DeliveryIcon>♙</DeliveryIcon>
 
                     <DeliveryText>
-
-                      <strong>
-                        Customer
-                      </strong>
-
-                      <span>
-                        Your saved account details
-                      </span>
-
+                      <strong>Customer</strong>
+                      <span>{customerName || "Customer"}</span>
+                      {customerMobile && (
+                        <span>Mobile: {customerMobile}</span>
+                      )}
                     </DeliveryText>
-
                   </DeliveryRow>
-
                 </DeliveryContent>
               )}
-
             </InfoCard>
 
-            {/* =================================================
-                PRICE DETAILS
-            ================================================= */}
-
+            {/* PRICE DETAILS */}
             <InfoCard>
-
               <InfoHeader
-                onClick={() =>
-                  setPriceOpen(
-                    !priceOpen
-                  )
-                }
+                onClick={() => setPriceOpen(!priceOpen)}
               >
-
                 <div>
-
-                  <InfoTitle>
-                    Price details
-                  </InfoTitle>
-
-                  <InfoSubtitle>
-                    Paid by your selected
-                    payment method
-                  </InfoSubtitle>
-
+                  <InfoTitle>Price details</InfoTitle>
+                  <InfoSubtitle>Order payment information</InfoSubtitle>
                 </div>
 
-                <Toggle>
-                  {priceOpen
-                    ? "⌃"
-                    : "⌄"}
-                </Toggle>
-
+                <Toggle>{priceOpen ? "⌃" : "⌄"}</Toggle>
               </InfoHeader>
 
               {priceOpen && (
                 <PriceContent>
-
                   <PriceRow>
-
-                    <span>
-                      Listing price
-                    </span>
-
-                    <span>
-                      ₹
-                      {listingPrice.toLocaleString(
-                        "en-IN"
-                      )}
-                    </span>
-
+                    <span>Price ({items.length} items)</span>
+                    <span>₹{subtotal.toLocaleString("en-IN")}</span>
                   </PriceRow>
 
                   <PriceRow>
-
-                    <span>
-                      Special price
-                    </span>
-
-                    <span>
-                      ₹
-                      {specialPrice.toLocaleString(
-                        "en-IN"
-                      )}
-                    </span>
-
-                  </PriceRow>
-
-                  <PriceRow>
-
-                    <span>
-                      Delivery fees
-                    </span>
-
+                    <span>Delivery fees</span>
                     <span>
                       {deliveryCharge === 0
                         ? "FREE"
-                        : `₹${deliveryCharge}`}
+                        : `₹${deliveryCharge.toLocaleString("en-IN")}`}
                     </span>
-
                   </PriceRow>
 
                   <Divider />
 
                   <TotalRow>
-
+                    <strong>Total amount</strong>
                     <strong>
-                      Total amount
+                      ₹{totalAmount.toLocaleString("en-IN")}
                     </strong>
-
-                    <strong>
-                      ₹
-                      {totalAmount.toLocaleString(
-                        "en-IN"
-                      )}
-                    </strong>
-
                   </TotalRow>
 
                   <PaidBox>
-
-                    <span>
-                      Paid By
-                    </span>
-
-                    <strong>
-                      {paymentMethod}
-                    </strong>
-
+                    <span>Payment method</span>
+                    <strong>{paymentMethod}</strong>
                   </PaidBox>
 
+                  <PaymentStatusBox
+                    $paid={rawPaymentStatus === "PAID"}
+                  >
+                    <span>Payment status</span>
+                    <strong>{paymentStatusText}</strong>
+                  </PaymentStatusBox>
+
                   <InvoiceButton
-                    whileHover={{
-                      y: -2,
-                    }}
-                    whileTap={{
-                      scale: 0.97,
-                    }}
-                    onClick={() =>
-                      window.print()
-                    }
+                    whileHover={{ y: -2 }}
+                    whileTap={{ scale: 0.97 }}
+                    onClick={() => window.print()}
                   >
                     ⇩ Download Invoice
                   </InvoiceButton>
-
                 </PriceContent>
               )}
-
             </InfoCard>
-
           </RightColumn>
-
         </MainGrid>
-
       </Main>
     </Page>
   );
@@ -869,37 +581,20 @@ const MyOrderDetails = () => {
 
 export default MyOrderDetails;
 
-
-/* =====================================================
-   PAGE
-===================================================== */
-
+/* PAGE */
 const Page = styled.div`
   min-height: 100vh;
-
   width: 100%;
-
   background: #f1f5f2;
-
   color: #123333;
-
   overflow-x: hidden;
 `;
 
-
-/* =====================================================
-   MAIN
-===================================================== */
-
 const Main = styled.main`
   width: 100%;
-
   max-width: 1250px;
-
   margin: 0 auto;
-
   padding: 30px 25px 70px;
-
   box-sizing: border-box;
 
   @media (max-width: 600px) {
@@ -907,26 +602,14 @@ const Main = styled.main`
   }
 `;
 
-
-/* =====================================================
-   BREADCRUMB
-===================================================== */
-
 const Breadcrumb = styled.div`
   display: flex;
-
   align-items: center;
-
   gap: 9px;
-
   margin-bottom: 18px;
-
   font-size: 12px;
-
   color: #123333;
-
   opacity: 0.65;
-
   flex-wrap: wrap;
 `;
 
@@ -940,7 +623,6 @@ const BreadcrumbItem = styled.span`
 
 const Arrow = styled.span`
   font-size: 17px;
-
   opacity: 0.5;
 `;
 
@@ -948,20 +630,10 @@ const Current = styled.span`
   opacity: 0.55;
 `;
 
-
-/* =====================================================
-   MAIN GRID
-===================================================== */
-
 const MainGrid = styled.div`
   display: grid;
-
-  grid-template-columns:
-    minmax(0, 1fr)
-    350px;
-
+  grid-template-columns: minmax(0, 1fr) 350px;
   gap: 25px;
-
   align-items: start;
 
   @media (max-width: 900px) {
@@ -969,26 +641,18 @@ const MainGrid = styled.div`
   }
 `;
 
-
 const LeftColumn = styled.div`
   min-width: 0;
-
   display: flex;
-
   flex-direction: column;
-
   gap: 10px;
 `;
 
 const RightColumn = styled.div`
   display: flex;
-
   flex-direction: column;
-
   gap: 15px;
-
   position: sticky;
-
   top: 20px;
 
   @media (max-width: 900px) {
@@ -996,69 +660,39 @@ const RightColumn = styled.div`
   }
 `;
 
-
-/* =====================================================
-   PRODUCT CARD
-===================================================== */
-
 const ProductCard = styled.div`
-  background: #ffffff;
-
-  border: 1px solid
-    rgba(18, 51, 51, 0.09);
-
-  box-shadow:
-    0 3px 12px rgba(18, 51, 51, 0.06);
+  background: #fff;
+  border: 1px solid rgba(18, 51, 51, 0.09);
+  box-shadow: 0 3px 12px rgba(18, 51, 51, 0.06);
 `;
-
-
-/* =====================================================
-   PRODUCT HEADER
-===================================================== */
 
 const ProductHeader = styled.div`
   min-height: 170px;
-
   padding: 25px;
-
   box-sizing: border-box;
-
   display: flex;
-
   justify-content: space-between;
-
   align-items: flex-start;
-
   gap: 25px;
-
-  border-bottom: 1px solid
-    rgba(18, 51, 51, 0.08);
+  border-bottom: 1px solid rgba(18, 51, 51, 0.08);
 
   @media (max-width: 600px) {
     padding: 20px;
-
     min-height: 145px;
-
     gap: 15px;
   }
 `;
 
-
 const ProductInformation = styled.div`
   flex: 1;
-
   min-width: 0;
 `;
 
 const ProductName = styled.h1`
   margin: 0 0 10px;
-
   color: #123333;
-
   font-size: 20px;
-
   font-weight: 500;
-
   line-height: 1.4;
 
   @media (max-width: 600px) {
@@ -1068,85 +702,66 @@ const ProductName = styled.h1`
 
 const ProductColor = styled.p`
   margin: 0 0 9px;
-
   color: #123333;
-
   opacity: 0.6;
-
   font-size: 13px;
 `;
 
 const Seller = styled.p`
   margin: 0 0 7px;
-
   color: #123333;
-
   opacity: 0.6;
-
   font-size: 13px;
 `;
 
 const ProductMeta = styled.p`
   margin: 0 0 10px;
-
   color: #123333;
-
   opacity: 0.6;
-
   font-size: 13px;
 `;
 
 const ProductPrice = styled.div`
   color: #123333;
-
   font-size: 19px;
-
   font-weight: 700;
 `;
 
-
-/* =====================================================
-   PRODUCT IMAGE
-===================================================== */
-
 const ProductImageWrapper = styled.div`
   width: 100px;
-
   height: 100px;
-
   flex-shrink: 0;
-
   display: flex;
-
   align-items: center;
-
   justify-content: center;
-
   overflow: hidden;
-
   background: #f1f5f2;
-
   border-radius: 4px;
 
   @media (max-width: 600px) {
     width: 75px;
-
     height: 85px;
   }
 `;
 
 const ProductImage = styled.img`
   width: 100%;
-
   height: 100%;
-
   object-fit: cover;
 `;
 
-
-/* =====================================================
-   TIMELINE
-===================================================== */
+const ImageFallback = styled.div`
+  width: 100%;
+  height: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 5px;
+  color: #123333;
+  font-size: 11px;
+  text-align: center;
+  background: #f1f5f2;
+`;
 
 const TimelineSection = styled.div`
   padding: 25px;
@@ -1158,172 +773,98 @@ const TimelineSection = styled.div`
 
 const TimelineItem = styled.div`
   display: flex;
-
   align-items: center;
-
   gap: 17px;
 `;
 
 const TimelineDot = styled.div`
   width: 20px;
-
   height: 20px;
-
   flex-shrink: 0;
-
   border-radius: 50%;
-
   display: flex;
-
   align-items: center;
-
   justify-content: center;
 
-  background: ${({ $active, $cancelled }) => {
-    if ($cancelled) return "#e45c5c";
+  background: ${({ $active, $cancelled }) =>
+    $cancelled ? "#e45c5c" : $active ? "#159447" : "#d2e0dc"};
 
-    return $active
-      ? "#159447"
-      : "#d2e0dc";
-  }};
-
-  color: #ffffff;
-
+  color: #fff;
   font-size: 12px;
-
   font-weight: 700;
 `;
 
 const TimelineLine = styled.div`
   width: 2px;
-
   height: 28px;
-
   background: #159447;
-
   margin-left: 9px;
-
   margin-top: 2px;
-
   margin-bottom: 2px;
 `;
 
 const TimelineContent = styled.div`
   display: flex;
-
   align-items: center;
-
   gap: 8px;
-
   flex-wrap: wrap;
 `;
 
 const TimelineTitle = styled.span`
   color: #123333;
-
   font-size: 14px;
-
   font-weight: 500;
 `;
 
 const TimelineDate = styled.span`
   color: #123333;
-
   opacity: 0.55;
-
   font-size: 13px;
 `;
 
-
-/* =====================================================
-   UPDATES
-===================================================== */
-
 const UpdatesButton = styled(motion.button)`
   border: none;
-
   background: transparent;
-
   color: #123333;
-
   font-size: 14px;
-
   font-weight: 700;
-
   cursor: pointer;
-
   padding: 0 25px 25px;
-
   display: flex;
-
   align-items: center;
-
   gap: 9px;
-
   text-align: left;
 
   span {
     font-size: 23px;
-
     line-height: 1;
   }
 `;
 
-
-/* =====================================================
-   RETURN
-===================================================== */
-
 const ReturnPolicy = styled.div`
   padding: 20px 25px;
-
-  border-top: 1px solid
-    rgba(18, 51, 51, 0.08);
-
+  border-top: 1px solid rgba(18, 51, 51, 0.08);
   color: #123333;
-
   opacity: 0.6;
-
   font-size: 13px;
-
-  strong {
-    font-weight: 600;
-  }
 `;
 
-
-/* =====================================================
-   CHAT
-===================================================== */
-
 const ChatSection = styled.div`
-  border-top: 1px solid
-    rgba(18, 51, 51, 0.08);
-
+  border-top: 1px solid rgba(18, 51, 51, 0.08);
   display: flex;
-
   justify-content: center;
-
   padding: 18px;
 `;
 
 const ChatButton = styled(motion.button)`
   border: none;
-
   background: transparent;
-
   color: #123333;
-
   font-size: 14px;
-
   font-weight: 700;
-
   cursor: pointer;
-
   display: flex;
-
   align-items: center;
-
   gap: 9px;
 `;
 
@@ -1331,81 +872,52 @@ const ChatIcon = styled.span`
   font-size: 19px;
 `;
 
-
-/* =====================================================
-   REVIEW
-===================================================== */
-
 const ReviewCard = styled.div`
-  background: #ffffff;
-
+  background: #fff;
   padding: 23px 18px;
-
-  border: 1px solid
-    rgba(18, 51, 51, 0.09);
-
-  box-shadow:
-    0 3px 12px rgba(18, 51, 51, 0.06);
+  border: 1px solid rgba(18, 51, 51, 0.09);
+  box-shadow: 0 3px 12px rgba(18, 51, 51, 0.06);
 `;
 
 const ReviewTitle = styled.h2`
   margin: 0 0 18px;
-
   color: #123333;
-
   font-size: 18px;
-
   font-weight: 600;
 `;
 
 const ReviewBox = styled.div`
   background: #f8faf8;
-
   border-radius: 15px;
-
   padding: 13px;
-
-  border: 1px solid
-    rgba(18, 51, 51, 0.05);
+  border: 1px solid rgba(18, 51, 51, 0.05);
 `;
 
 const ReviewHeader = styled.div`
   display: flex;
-
   align-items: center;
-
   gap: 13px;
-
   margin-bottom: 14px;
 `;
 
 const ReviewIcon = styled.span`
   color: #123333;
-
   font-size: 19px;
 `;
 
 const ReviewText = styled.span`
   color: #123333;
-
   font-size: 14px;
 `;
 
 const ReviewBottom = styled.div`
   min-height: 60px;
-
   padding: 10px;
-
   box-sizing: border-box;
-
-  background: #ffffff;
-
+  background: #fff;
   border-radius: 9px;
-
   display: flex;
-
   align-items: center;
-
   gap: 9px;
 
   @media (max-width: 550px) {
@@ -1415,40 +927,28 @@ const ReviewBottom = styled.div`
 
 const RatingText = styled.strong`
   color: #123333;
-
   font-size: 12px;
 `;
 
 const Stars = styled.div`
   display: flex;
-
   gap: 3px;
 `;
 
 const Star = styled.span`
-  color: ${({ $active }) =>
-    $active ? "#159447" : "#d9dddd"};
-
+  color: ${({ $active }) => ($active ? "#159447" : "#d9dddd")};
   font-size: 18px;
 `;
 
 const WriteReview = styled(motion.button)`
   margin-left: auto;
-
   padding: 9px 17px;
-
   border: 1px solid #123333;
-
   border-radius: 9px;
-
-  background: #ffffff;
-
+  background: #fff;
   color: #123333;
-
   font-size: 12px;
-
   font-weight: 600;
-
   cursor: pointer;
 
   @media (max-width: 550px) {
@@ -1456,138 +956,79 @@ const WriteReview = styled(motion.button)`
   }
 `;
 
-
-/* =====================================================
-   ORDER ID
-===================================================== */
-
 const OrderIdBox = styled.div`
-  background: #ffffff;
-
-  border: 1px solid
-    rgba(18, 51, 51, 0.09);
-
+  background: #fff;
+  border: 1px solid rgba(18, 51, 51, 0.09);
   padding: 18px;
-
   color: #123333;
-
   opacity: 0.65;
-
   font-size: 12px;
 `;
 
 const CopyButton = styled.button`
   border: none;
-
   background: transparent;
-
   color: #123333;
-
   cursor: pointer;
-
   margin-left: 5px;
 `;
 
-
-/* =====================================================
-   RIGHT INFO CARDS
-===================================================== */
-
 const InfoCard = styled.div`
-  background: #ffffff;
-
-  border: 1px solid
-    rgba(18, 51, 51, 0.09);
-
-  box-shadow:
-    0 3px 12px rgba(18, 51, 51, 0.06);
+  background: #fff;
+  border: 1px solid rgba(18, 51, 51, 0.09);
+  box-shadow: 0 3px 12px rgba(18, 51, 51, 0.06);
 `;
 
 const InfoHeader = styled.div`
   min-height: 82px;
-
   padding: 20px;
-
   box-sizing: border-box;
-
   display: flex;
-
   align-items: center;
-
   justify-content: space-between;
-
   gap: 15px;
-
   cursor: pointer;
 `;
 
 const InfoTitle = styled.h3`
   margin: 0 0 5px;
-
   color: #123333;
-
   font-family: Georgia, serif;
-
   font-size: 18px;
-
   font-weight: 700;
 `;
 
 const InfoSubtitle = styled.p`
   margin: 0;
-
   color: #123333;
-
   opacity: 0.6;
-
   font-size: 13px;
-
   line-height: 1.4;
 `;
 
 const Toggle = styled.div`
   width: 35px;
-
   height: 35px;
-
   flex-shrink: 0;
-
   border-radius: 9px;
-
   background: #f1f3f1;
-
   display: flex;
-
   align-items: center;
-
   justify-content: center;
-
   color: #123333;
-
   font-size: 18px;
 `;
 
-
-/* =====================================================
-   DELIVERY
-===================================================== */
-
 const DeliveryContent = styled.div`
   padding: 0 20px 20px;
-
-  border-top: 1px solid
-    rgba(18, 51, 51, 0.07);
+  border-top: 1px solid rgba(18, 51, 51, 0.07);
 `;
 
 const DeliveryRow = styled.div`
   display: flex;
-
   gap: 13px;
-
   padding: 15px 0;
-
-  border-bottom: 1px solid
-    rgba(18, 51, 51, 0.06);
+  border-bottom: 1px solid rgba(18, 51, 51, 0.06);
 
   &:last-child {
     border-bottom: none;
@@ -1596,63 +1037,49 @@ const DeliveryRow = styled.div`
 
 const DeliveryIcon = styled.div`
   width: 25px;
-
   flex-shrink: 0;
-
   color: #123333;
-
   font-size: 18px;
 `;
 
 const DeliveryText = styled.div`
   display: flex;
-
   flex-direction: column;
-
   gap: 5px;
-
   min-width: 0;
 
   strong {
     color: #123333;
-
     font-size: 13px;
   }
 
   span {
     color: #123333;
-
     opacity: 0.65;
-
     font-size: 12px;
-
     line-height: 1.4;
   }
 `;
 
-
-/* =====================================================
-   PRICE
-===================================================== */
+const AddressType = styled.span`
+  display: inline-block;
+  width: fit-content;
+  padding: 4px 9px;
+  background: #f1f5f2;
+  border-radius: 5px;
+`;
 
 const PriceContent = styled.div`
   padding: 0 20px 20px;
-
-  border-top: 1px solid
-    rgba(18, 51, 51, 0.07);
+  border-top: 1px solid rgba(18, 51, 51, 0.07);
 `;
 
 const PriceRow = styled.div`
   display: flex;
-
   justify-content: space-between;
-
   gap: 20px;
-
   padding: 10px 0;
-
   color: #123333;
-
   font-size: 13px;
 
   span:last-child {
@@ -1661,44 +1088,28 @@ const PriceRow = styled.div`
 `;
 
 const Divider = styled.div`
-  border-top: 1px dashed
-    rgba(18, 51, 51, 0.25);
-
+  border-top: 1px dashed rgba(18, 51, 51, 0.25);
   margin: 10px 0;
 `;
 
 const TotalRow = styled.div`
   display: flex;
-
   justify-content: space-between;
-
   gap: 15px;
-
   padding: 8px 0 15px;
-
   color: #123333;
-
   font-size: 14px;
 `;
 
 const PaidBox = styled.div`
   padding: 13px;
-
-  border: 1px solid
-    rgba(18, 51, 51, 0.08);
-
+  border: 1px solid rgba(18, 51, 51, 0.08);
   border-radius: 10px;
-
   display: flex;
-
   justify-content: space-between;
-
   gap: 15px;
-
   color: #123333;
-
   font-size: 12px;
-
   margin-bottom: 12px;
 
   span {
@@ -1710,100 +1121,68 @@ const PaidBox = styled.div`
   }
 `;
 
+const PaymentStatusBox = styled(PaidBox)`
+  margin-top: 0;
+  color: ${({ $paid }) => ($paid ? "#159447" : "#a16b19")};
+`;
+
 const InvoiceButton = styled(motion.button)`
   width: 100%;
-
   height: 48px;
-
-  border: 1px solid
-    rgba(18, 51, 51, 0.12);
-
+  border: 1px solid rgba(18, 51, 51, 0.12);
   border-radius: 11px;
-
-  background: #ffffff;
-
+  background: #fff;
   color: #123333;
-
   font-size: 14px;
-
   font-weight: 600;
-
   cursor: pointer;
 `;
 
-
-/* =====================================================
-   LOADING / ERROR
-===================================================== */
-
 const LoadingWrapper = styled.div`
   min-height: 100vh;
-
   display: flex;
-
   align-items: center;
-
   justify-content: center;
-
   background: #f1f5f2;
 `;
 
 const LoadingText = styled.p`
   color: #123333;
-
   font-size: 15px;
 `;
 
 const ErrorWrapper = styled.div`
   min-height: 100vh;
-
   display: flex;
-
   flex-direction: column;
-
   align-items: center;
-
   justify-content: center;
-
   padding: 30px;
-
   text-align: center;
-
   background: #f1f5f2;
 `;
 
 const ErrorTitle = styled.h2`
   margin: 0 0 10px;
-
   color: #123333;
-
   font-size: 22px;
 `;
 
 const ErrorText = styled.p`
   margin: 0 0 20px;
-
   color: #123333;
-
   opacity: 0.65;
-
   font-size: 14px;
 `;
 
 const BackButton = styled(motion.button)`
   border: 1px solid #123333;
-
   border-radius: 10px;
-
-  background: #ffffff;
-
+  background: #fff;
   color: #123333;
-
   padding: 11px 18px;
-
   font-size: 13px;
-
   font-weight: 600;
-
   cursor: pointer;
 `;
+
