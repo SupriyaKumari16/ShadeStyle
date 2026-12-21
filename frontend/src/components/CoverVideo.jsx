@@ -92,41 +92,30 @@ const Title = styled(motion.div)`
   }
 
   h1 {
-    font-family: "Kaushan Script";
+  font-family: "Kaushan Script";
+  font-size: ${(props) => props.theme.fontBig};
+  color: #ffffff;
+  margin: 0;
+  line-height: 1.1;
+  text-shadow: 1px 1px 1px
+    ${(props) => props.theme.body};
 
-    font-size: ${(props) => props.theme.fontBig};
-
-    text-shadow: 1px 1px 1px
-      ${(props) => props.theme.body};
-
-    /* =========================
-       TABLET
-       ========================= */
-
-    @media (min-width: 48.01em) and (max-width: 64em) {
-      font-size: clamp(6rem, 13vw, 9rem);
-    }
-
-    /* =========================
-       MOBILE
-       ========================= */
-
-    @media (max-width: 48em) {
-      font-size: clamp(4.5rem, 16vw, 7rem);
-    }
-
-    /* =========================
-       SMALL PHONES
-       ========================= */
-
-    @media (max-width: 30em) {
-      font-size: clamp(3.8rem, 15vw, 5.5rem);
-    }
-
-    @media (max-width: 23.5em) {
-      font-size: clamp(3.2rem, 14.5vw, 4.8rem);
-    }
+  @media (min-width: 48.01em) and (max-width: 64em) {
+    font-size: clamp(6rem, 13vw, 9rem);
   }
+
+  @media (max-width: 48em) {
+    font-size: clamp(4.5rem, 16vw, 7rem);
+  }
+
+  @media (max-width: 30em) {
+    font-size: clamp(3.8rem, 15vw, 5.5rem);
+  }
+
+  @media (max-width: 23.5em) {
+    font-size: clamp(3.2rem, 14.5vw, 4.8rem);
+  }
+}
 
   h2 {
     font-size: ${(props) => props.theme.fontlg};
@@ -141,6 +130,10 @@ const Title = styled(motion.div)`
     margin: 0 auto;
 
     text-transform: capitalize;
+    color: #ffffff;
+margin: 1rem 0 0;
+line-height: 1.4;
+align-self: center;
 
     /* =========================
        TABLET
@@ -338,9 +331,7 @@ const CoverVideo = () => {
         </div>
 
         <motion.h2
-          style={{
-            alignSelf: "flex-end",
-          }}
+          
           variants={item}
           data-scroll
           data-scroll-delay="0.04"

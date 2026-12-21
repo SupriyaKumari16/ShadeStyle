@@ -6,6 +6,7 @@ import styled from "styled-components";
 
 import { useWishlist } from "../context/WishlistContext";
 import { useCart } from "../context/CartContext";
+import { getProductImage } from "../utils/productImages";
 
 /* =========================================================
    DESKTOP NAVBAR
@@ -22,14 +23,11 @@ const DesktopNavbar = styled.div`
 
 const NavContainer = styled(motion.div)`
   position: absolute;
-
   top: ${(props) =>
     props.$click ? "0" : `-${props.theme.navHeight}`};
-
   transition: all 0.3s ease;
   z-index: 6;
   width: 100vw;
-
   display: flex;
   justify-content: center;
   align-items: center;
@@ -43,37 +41,22 @@ const NavContainer = styled(motion.div)`
 const MenuBtn = styled.li`
   background-color: ${(props) =>
     `rgba(${props.theme.textRgba},0.7)`};
-
   color: ${(props) => props.theme.body};
-
   width: 15rem;
   height: 2.5rem;
-
   border: none;
   outline: none;
-
-  clip-path: polygon(
-    0 0,
-    100% 0,
-    80% 100%,
-    20% 100%
-  );
-
+  clip-path: polygon(0 0, 100% 0, 80% 100%, 20% 100%);
   position: absolute;
   top: 100%;
   left: 50%;
-
   transform: translateX(-50%);
-
   font-size: ${(props) => props.theme.fontmd};
   font-weight: 600;
-
   cursor: pointer;
-
   display: flex;
   justify-content: center;
   align-items: center;
-
   transition: all 0.3s ease;
 
   @media (max-width: 40em) {
@@ -84,20 +67,14 @@ const MenuBtn = styled.li`
 
 const MenuItems = styled(motion.ul)`
   position: relative;
-
   height: ${(props) => props.theme.navHeight};
-
   background-color: ${(props) => props.theme.body};
   color: ${(props) => props.theme.text};
-
   display: flex;
   justify-content: space-around;
   align-items: center;
-
   list-style: none;
-
   width: 100%;
-
   padding: 0 10rem;
 
   @media (max-width: 40em) {
@@ -109,7 +86,6 @@ const MenuItems = styled(motion.ul)`
 
 const Item = styled(motion.li)`
   text-transform: uppercase;
-
   color: ${(props) => props.theme.text};
 
   a {
@@ -135,13 +111,10 @@ const ExtraItems = styled.div`
 
 const IconWrapper = styled.div`
   position: relative;
-
   display: flex;
   flex-direction: column;
   align-items: center;
-
   color: ${(props) => props.theme.text};
-
   cursor: pointer;
 `;
 
@@ -155,16 +128,13 @@ const ProfileIcon = styled(motion.span)`
   font-size: 27px;
   line-height: 1;
   font-weight: 500;
-
   margin-left: 1rem;
 `;
 
 const IconText = styled.span`
   margin-top: 3px;
-
   font-size: 10px;
   font-weight: 500;
-
   text-transform: capitalize;
 `;
 
@@ -172,40 +142,26 @@ const IconText = styled.span`
 
 const ProfileDropdown = styled(motion.div)`
   position: absolute;
-
   top: 52px;
   right: -25px;
-
   width: 165px;
-
   padding: 10px 0;
-
   background: rgba(255, 255, 255, 0.25);
-
   backdrop-filter: blur(15px) saturate(180%);
   -webkit-backdrop-filter: blur(15px) saturate(180%);
-
   border: 1px solid rgba(255, 255, 255, 0.35);
-
   border-radius: 14px;
-
   box-shadow: 0 8px 25px rgba(0, 0, 0, 0.12);
-
   z-index: 3000;
 `;
 
 const DropdownItem = styled.div`
   padding: 12px 18px;
-
   color: #333;
-
   font-size: 14px;
   font-weight: 500;
-
   text-transform: none;
-
   cursor: pointer;
-
   transition: background 0.2s ease;
 
   &:hover {
@@ -223,43 +179,29 @@ const LogoutItem = styled(DropdownItem)`
 const SearchOverlay = styled(motion.div)`
   position: fixed;
   inset: 0;
-
   background: rgba(0, 0, 0, 0.45);
-
   backdrop-filter: blur(12px);
   -webkit-backdrop-filter: blur(12px);
-
   z-index: 5000;
 `;
 
 const SearchStrip = styled(motion.div)`
   position: fixed;
-
   top: 0;
   left: 0;
-
   width: 100%;
   height: 80px;
-
   padding: 0 22px;
-
   display: flex;
   align-items: center;
-
   gap: 18px;
-
   background: rgba(255, 255, 255, 0.25);
-
   backdrop-filter: blur(16px) saturate(180%);
   -webkit-backdrop-filter: blur(16px) saturate(180%);
-
   border: 1px solid rgba(255, 255, 255, 0.35);
   border-top: none;
-
   border-radius: 0 0 20px 20px;
-
   box-shadow: 0 8px 25px rgba(0, 0, 0, 0.12);
-
   z-index: 99999;
 `;
 
@@ -271,20 +213,13 @@ const SearchStripIcon = styled.span`
 
 const SearchInput = styled.input`
   flex: 1;
-
   height: 50px;
-
   padding: 0 16px;
-
   border: none;
   outline: none;
-
   border-radius: 14px;
-
   background: rgba(255, 255, 255, 0.25);
-
   color: #222;
-
   font-size: 17px;
 
   &::placeholder {
@@ -299,15 +234,10 @@ const SearchInput = styled.input`
 const CloseButton = styled.button`
   border: none;
   outline: none;
-
   background: transparent;
-
   color: #222;
-
   font-size: 26px;
-
   cursor: pointer;
-
   transition: transform 0.2s ease;
 
   &:hover {
@@ -315,6 +245,63 @@ const CloseButton = styled.button`
   }
 `;
 
+/* ================= SEARCH RESULTS ================= */
+
+const SearchResultsPanel = styled(motion.div)`
+  position: fixed;
+  top: 80px;
+  left: 22px;
+  right: 22px;
+  max-width: 760px;
+  margin: 0 auto;
+  max-height: 65vh;
+  overflow-y: auto;
+  background: rgba(255, 255, 255, 0.97);
+  backdrop-filter: blur(18px);
+  border-radius: 0 0 16px 16px;
+  box-shadow: 0 12px 35px rgba(0, 0, 0, 0.15);
+  z-index: 100000;
+  color: #222;
+
+  @media (max-width: 600px) {
+    top: 68px;
+    left: 12px;
+    right: 12px;
+    max-height: 70vh;
+  }
+`;
+
+const SearchResultItem = styled.button`
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 15px;
+  padding: 12px 18px;
+  border: none;
+  border-bottom: 1px solid rgba(0, 0, 0, 0.07);
+  background: transparent;
+  text-align: left;
+  cursor: pointer;
+  color: #222;
+
+  &:hover {
+    background: #f7f5f2;
+  }
+
+  img {
+    width: 55px;
+    height: 65px;
+    object-fit: cover;
+    border-radius: 7px;
+  }
+`;
+
+const SearchMessage = styled.div`
+  padding: 22px;
+  text-align: center;
+  color: #555;
+  font-size: 14px;
+`;
 /* =========================================================
    MOBILE + TABLET NAVBAR
    COMPLETELY SEPARATE DESIGN
@@ -325,14 +312,11 @@ const MobileNavbar = styled.div`
 
   @media (max-width: 1024px) {
     display: block;
-
     position: fixed;
     top: 0;
     left: 0;
-
     width: 100%;
     max-width: 100vw;
-
     z-index: 5000;
   }
 `;
@@ -342,22 +326,15 @@ const MobileNavbar = styled.div`
 const MobileHeader = styled.div`
   width: 100%;
   height: 68px;
-
   padding: 0 22px;
-
   box-sizing: border-box;
-
   display: flex;
   align-items: center;
   justify-content: space-between;
-
   background: ${({ theme }) => theme.body};
   color: ${({ theme }) => theme.text};
-
   box-shadow: 0 5px 25px rgba(0, 0, 0, 0.08);
-
   position: relative;
-
   z-index: 5001;
 
   @media (max-width: 768px) {
@@ -380,20 +357,16 @@ const MobileHeader = styled.div`
 
 const MobileLogo = styled.div`
   font-family: Georgia, serif;
-
   font-size: 27px;
-
   font-weight: 600;
-
   color: ${({ theme }) => theme.text};
+  white-space: nowrap;
+  line-height: 1;
 
   span {
     font-style: italic;
     font-weight: 400;
   }
-
-  white-space: nowrap;
-  line-height: 1;
 
   @media (max-width: 768px) {
     font-size: 24px;
@@ -413,28 +386,18 @@ const MobileLogo = styled.div`
 const HamburgerButton = styled(motion.button)`
   width: 48px;
   height: 48px;
-
   flex-shrink: 0;
-
   padding: 0;
-
   border: none;
   border-radius: 50%;
-
   background: transparent;
-
   color: ${({ theme }) => theme.text};
-
   display: flex;
   flex-direction: column;
-
   justify-content: center;
   align-items: center;
-
   gap: 5px;
-
   cursor: pointer;
-
   -webkit-tap-highlight-color: transparent;
 
   @media (max-width: 768px) {
@@ -456,14 +419,10 @@ const HamburgerButton = styled(motion.button)`
 
 const HamburgerLine = styled(motion.span)`
   display: block;
-
   width: 24px;
   height: 2px;
-
   border-radius: 10px;
-
   background: ${({ theme }) => theme.text};
-
   transform-origin: center;
 
   @media (max-width: 480px) {
@@ -479,26 +438,18 @@ const HamburgerLine = styled(motion.span)`
 
 const MobileMenu = styled(motion.div)`
   position: absolute;
-
   top: 68px;
   left: 0;
-
   width: 100%;
   max-width: 100vw;
-
   max-height: calc(100dvh - 68px);
-
   overflow-x: hidden;
   overflow-y: auto;
   overscroll-behavior: contain;
-
   padding: 24px 24px 32px;
   box-sizing: border-box;
-
   background: ${({ theme }) => theme.body};
-
   border-top: 1px solid rgba(128, 128, 128, 0.15);
-
   box-shadow: 0 20px 40px rgba(0, 0, 0, 0.12);
 
   @media (max-width: 768px) {
@@ -524,29 +475,19 @@ const MobileMenu = styled(motion.div)`
 
 const MobileNavLink = styled(motion.div)`
   width: 100%;
-
   padding: 15px 5px;
-
   box-sizing: border-box;
-
   border-bottom: 1px solid rgba(128, 128, 128, 0.15);
-
   color: ${({ theme }) => theme.text};
-
   font-size: 15px;
   font-weight: 500;
-
   text-transform: uppercase;
-
   cursor: pointer;
 
   a {
     color: inherit;
-
     text-decoration: none;
-
     display: block;
-
     width: 100%;
   }
 
@@ -574,25 +515,15 @@ const MobileNavLink = styled(motion.div)`
 
 const MobileAction = styled(motion.button)`
   width: 100%;
-
   padding: 15px 5px;
-
   border: none;
-
   border-bottom: 1px solid rgba(128, 128, 128, 0.15);
-
   background: transparent;
-
   color: ${({ theme }) => theme.text};
-
   text-align: left;
-
   font-size: 15px;
-
   font-weight: 500;
-
   text-transform: uppercase;
-
   cursor: pointer;
 
   @media (max-width: 768px) {
@@ -620,37 +551,22 @@ const MobileProfileWrapper = styled.div`
 const MobileProfileDropdown = styled(motion.div)`
   width: 100%;
   box-sizing: border-box;
-
   margin-top: 12px;
-
   padding: 5px 0;
-
-  box-sizing: border-box;
-
   background: rgba(255, 255, 255, 0.7);
-
   border-radius: 12px;
-
   box-shadow: none;
-
   backdrop-filter: blur(20px);
-
   overflow: hidden;
 `;
 
 const MobileDropdownItem = styled.div`
   padding: 13px 18px;
-
   color: #333;
-
   font-size: 13px;
-
   font-weight: 500;
-
   text-transform: none;
-
   cursor: pointer;
-
   transition: background 0.2s ease;
 
   &:hover {
@@ -667,54 +583,32 @@ const MobileLogoutItem = styled(MobileDropdownItem)`
 
 const MobileSearchOverlay = styled(motion.div)`
   position: fixed;
-
   inset: 0;
-
   background: rgba(0, 0, 0, 0.45);
-
   backdrop-filter: blur(12px);
-
   -webkit-backdrop-filter: blur(12px);
-
   z-index: 9000;
-
   padding: 0 15px;
 `;
 
 const MobileSearchStrip = styled(motion.div)`
   position: fixed;
-
   top: 0;
   left: 0;
-
   width: 100%;
-
   min-height: 80px;
-
   padding: 0 22px;
-
   display: flex;
-
   align-items: center;
-
   gap: 18px;
-
   box-sizing: border-box;
-
   background: rgba(255, 255, 255, 0.25);
-
   backdrop-filter: blur(16px) saturate(180%);
-
   -webkit-backdrop-filter: blur(16px) saturate(180%);
-
   border: 1px solid rgba(255, 255, 255, 0.35);
-
   border-top: none;
-
   border-radius: 0 0 20px 20px;
-
   box-shadow: 0 8px 25px rgba(0, 0, 0, 0.12);
-
   z-index: 99999;
 
   @media (max-width: 768px) {
@@ -739,11 +633,8 @@ const MobileSearchStrip = styled(motion.div)`
 
 const MobileSearchIcon = styled.span`
   font-size: 27px;
-
   color: #222;
-
   line-height: 1;
-
   flex-shrink: 0;
 
   @media (max-width: 600px) {
@@ -757,25 +648,15 @@ const MobileSearchIcon = styled.span`
 
 const MobileSearchInput = styled.input`
   flex: 1;
-
   min-width: 0;
-
   height: 50px;
-
   padding: 0 16px;
-
   border: none;
-
   outline: none;
-
   border-radius: 14px;
-
   background: rgba(255, 255, 255, 0.25);
-
   color: #222;
-
   font-size: 17px;
-
   box-sizing: border-box;
 
   &::placeholder {
@@ -803,19 +684,12 @@ const MobileSearchInput = styled.input`
 
 const MobileCloseButton = styled.button`
   border: none;
-
   outline: none;
-
   background: transparent;
-
   color: #222;
-
   font-size: 26px;
-
   cursor: pointer;
-
   transition: transform 0.2s ease;
-
   flex-shrink: 0;
 
   &:hover {
@@ -839,9 +713,7 @@ const Navbar = () => {
   /* ================= DESKTOP STATE ================= */
 
   const [click, setClick] = useState(false);
-
   const [openSearch, setOpenSearch] = useState(false);
-
   const [openProfile, setOpenProfile] = useState(false);
 
   /* ================= AUTH STATE ================= */
@@ -877,28 +749,95 @@ const Navbar = () => {
   /* ================= MOBILE STATE ================= */
 
   const [mobileOpen, setMobileOpen] = useState(false);
+  const [mobileProfileOpen, setMobileProfileOpen] = useState(false);
+  const [mobileSearchOpen, setMobileSearchOpen] = useState(false);
 
-  const [mobileProfileOpen, setMobileProfileOpen] =
-    useState(false);
-
-  const [mobileSearchOpen, setMobileSearchOpen] =
-    useState(false);
-
-  /* ================= SHARED SEARCH TEXT ================= */
+  /* ================= SHARED SEARCH STATE ================= */
 
   const [searchText, setSearchText] = useState("");
+  const [searchResults, setSearchResults] = useState([]);
+  const [searchLoading, setSearchLoading] = useState(false);
+  const [searchError, setSearchError] = useState("");
 
   const { scroll } = useLocomotiveScroll();
-
   const navigate = useNavigate();
 
   const { wishlistCount } = useWishlist();
-
   const { cartCount } = useCart();
+
+  /* ================= LIVE PRODUCT SEARCH ================= */
+
+  useEffect(() => {
+    const query = searchText.trim();
+
+    if ((!openSearch && !mobileSearchOpen) || query.length < 2) {
+      setSearchResults([]);
+      setSearchLoading(false);
+      setSearchError("");
+      return;
+    }
+
+    const controller = new AbortController();
+
+    const timer = setTimeout(async () => {
+      try {
+        setSearchLoading(true);
+        setSearchError("");
+
+        const API_URL =
+          import.meta.env.VITE_API_URL || "http://localhost:5000";
+
+        const response = await fetch(
+          `${API_URL}/api/products?search=${encodeURIComponent(query)}`,
+          { signal: controller.signal }
+        );
+
+        if (!response.ok) {
+          throw new Error("Unable to search products");
+        }
+
+        const data = await response.json();
+
+        setSearchResults(data.products || []);
+      } catch (error) {
+        if (error.name !== "AbortError") {
+          console.error("Product search error:", error);
+          setSearchError("Something went wrong. Please try again.");
+          setSearchResults([]);
+        }
+      } finally {
+        if (!controller.signal.aborted) {
+          setSearchLoading(false);
+        }
+      }
+    }, 300);
+
+    return () => {
+      clearTimeout(timer);
+      controller.abort();
+    };
+  }, [searchText, openSearch, mobileSearchOpen]);
+
+  /* ================= PRODUCT SELECTION ================= */
+
+  const handleSearchSelect = (product) => {
+    setOpenSearch(false);
+    setMobileSearchOpen(false);
+    setSearchText("");
+    setSearchResults([]);
+    navigate(`/product/${product.id}`);
+  };
+
+  /* ================= SEARCH KEYBOARD ================= */
+
+  const handleSearchKeyDown = (e) => {
+    if (e.key === "Enter" && searchResults.length > 0) {
+      handleSearchSelect(searchResults[0]);
+    }
+  };
 
   /* =====================================================
      DESKTOP SCROLL
-     ORIGINAL LOGIC
   ===================================================== */
 
   const handleScroll = (id) => {
@@ -925,7 +864,6 @@ const Navbar = () => {
     if (!elem) return;
 
     setMobileOpen(false);
-
     setMobileProfileOpen(false);
 
     if (!scroll) {
@@ -1049,37 +987,99 @@ const Navbar = () => {
     setMobileProfileOpen(false);
   };
 
-  /* =====================================================
-     CLOSE MOBILE MENU
-  ===================================================== */
+  /* ================= CLOSE MOBILE MENU ================= */
 
   const closeMobileMenu = () => {
     setMobileOpen(false);
-
     setMobileProfileOpen(false);
   };
 
-  /* =====================================================
-     CLOSE SEARCH
-  ===================================================== */
+  /* ================= CLOSE SEARCH ================= */
 
   const closeDesktopSearch = () => {
     setOpenSearch(false);
-
     setSearchText("");
+    setSearchResults([]);
   };
 
   const closeMobileSearch = () => {
     setMobileSearchOpen(false);
-
     setSearchText("");
+    setSearchResults([]);
+  };
+
+  /* ================= SEARCH RESULTS UI ================= */
+
+  const renderSearchResults = () => {
+    if (searchText.trim().length < 2) return null;
+
+    return (
+      <AnimatePresence>
+        <SearchResultsPanel
+          initial={{ opacity: 0, y: -8 }}
+          animate={{ opacity: 1, y: 0 }}
+          exit={{ opacity: 0, y: -8 }}
+        >
+          {searchLoading ? (
+            <SearchMessage>Searching products...</SearchMessage>
+          ) : searchError ? (
+            <SearchMessage>{searchError}</SearchMessage>
+          ) : searchResults.length === 0 ? (
+            <SearchMessage>No products found.</SearchMessage>
+          ) : (
+            searchResults.map((product) => (
+              <SearchResultItem
+                type="button"
+                key={product.id}
+                onClick={() => handleSearchSelect(product)}
+              >
+                <img
+                  src={getProductImage(product.image)}
+                  alt={product.name}
+                />
+
+                <div>
+                  <div
+                    style={{
+                      fontWeight: 600,
+                      fontSize: "14px",
+                    }}
+                  >
+                    {product.name}
+                  </div>
+
+                  <div
+                    style={{
+                      fontSize: "12px",
+                      color: "#777",
+                      marginTop: 4,
+                    }}
+                  >
+                    {product.category}
+                  </div>
+
+                  <div
+                    style={{
+                      fontWeight: 600,
+                      marginTop: 5,
+                    }}
+                  >
+                    ₹
+                    {Number(product.price).toLocaleString("en-IN")}
+                  </div>
+                </div>
+              </SearchResultItem>
+            ))
+          )}
+        </SearchResultsPanel>
+      </AnimatePresence>
+    );
   };
 
   return (
     <>
-      {/* =================================================
+            {/* =================================================
           DESKTOP NAVBAR
-          ORIGINAL DESIGN
       ================================================= */}
 
       <DesktopNavbar>
@@ -1108,14 +1108,8 @@ const Navbar = () => {
             {/* HOME */}
 
             <Item
-              whileHover={{
-                scale: 1.1,
-                y: -5,
-              }}
-              whileTap={{
-                scale: 0.9,
-                y: 0,
-              }}
+              whileHover={{ scale: 1.1, y: -5 }}
+              whileTap={{ scale: 0.9, y: 0 }}
               onClick={() => handleScroll("#home")}
             >
               <Link to="/">Home</Link>
@@ -1124,14 +1118,8 @@ const Navbar = () => {
             {/* ABOUT */}
 
             <Item
-              whileHover={{
-                scale: 1.1,
-                y: -5,
-              }}
-              whileTap={{
-                scale: 0.9,
-                y: 0,
-              }}
+              whileHover={{ scale: 1.1, y: -5 }}
+              whileTap={{ scale: 0.9, y: 0 }}
               onClick={() => handleScroll(".about")}
             >
               <Link to="/">About</Link>
@@ -1140,17 +1128,9 @@ const Navbar = () => {
             {/* NEW ARRIVAL */}
 
             <Item
-              whileHover={{
-                scale: 1.1,
-                y: -5,
-              }}
-              whileTap={{
-                scale: 0.9,
-                y: 0,
-              }}
-              onClick={() =>
-                handleScroll(".new-arrival")
-              }
+              whileHover={{ scale: 1.1, y: -5 }}
+              whileTap={{ scale: 0.9, y: 0 }}
+              onClick={() => handleScroll(".new-arrival")}
             >
               <Link to="/">New Arrival</Link>
             </Item>
@@ -1158,14 +1138,8 @@ const Navbar = () => {
             {/* WISHLIST */}
 
             <Item
-              whileHover={{
-                scale: 1.1,
-                y: -5,
-              }}
-              whileTap={{
-                scale: 0.9,
-                y: 0,
-              }}
+              whileHover={{ scale: 1.1, y: -5 }}
+              whileTap={{ scale: 0.9, y: 0 }}
             >
               <Link to={user ? "/wishlist" : "/auth"}>
                 ♡ Wishlist
@@ -1181,14 +1155,8 @@ const Navbar = () => {
             {/* CART */}
 
             <Item
-              whileHover={{
-                scale: 1.1,
-                y: -5,
-              }}
-              whileTap={{
-                scale: 0.9,
-                y: 0,
-              }}
+              whileHover={{ scale: 1.1, y: -5 }}
+              whileTap={{ scale: 0.9, y: 0 }}
             >
               <Link to={user ? "/cart" : "/auth"}>
                 🛒 Cart
@@ -1206,20 +1174,11 @@ const Navbar = () => {
             <ExtraItems>
               {/* SEARCH */}
 
-              <IconWrapper
-                onClick={() => setOpenSearch(true)}
-              >
+              <IconWrapper onClick={() => setOpenSearch(true)}>
                 <SearchIcon
-                  whileHover={{
-                    scale: 1.15,
-                    y: -3,
-                  }}
-                  whileTap={{
-                    scale: 0.9,
-                  }}
-                  transition={{
-                    duration: 0.25,
-                  }}
+                  whileHover={{ scale: 1.15, y: -3 }}
+                  whileTap={{ scale: 0.9 }}
+                  transition={{ duration: 0.25 }}
                 >
                   ⌕
                 </SearchIcon>
@@ -1230,27 +1189,14 @@ const Navbar = () => {
               {/* PROFILE */}
 
               <IconWrapper
-                onClick={() =>
-                  setOpenProfile((prev) => !prev)
-                }
-                onMouseEnter={() =>
-                  setOpenProfile(true)
-                }
-                onMouseLeave={() =>
-                  setOpenProfile(false)
-                }
+                onClick={() => setOpenProfile((prev) => !prev)}
+                onMouseEnter={() => setOpenProfile(true)}
+                onMouseLeave={() => setOpenProfile(false)}
               >
                 <ProfileIcon
-                  whileHover={{
-                    scale: 1.15,
-                    y: -3,
-                  }}
-                  whileTap={{
-                    scale: 0.9,
-                  }}
-                  transition={{
-                    duration: 0.25,
-                  }}
+                  whileHover={{ scale: 1.15, y: -3 }}
+                  whileTap={{ scale: 0.9 }}
+                  transition={{ duration: 0.25 }}
                 >
                   ♙
                 </ProfileIcon>
@@ -1275,12 +1221,8 @@ const Navbar = () => {
                         y: -10,
                         scale: 0.95,
                       }}
-                      transition={{
-                        duration: 0.22,
-                      }}
-                      onClick={(e) =>
-                        e.stopPropagation()
-                      }
+                      transition={{ duration: 0.22 }}
+                      onClick={(e) => e.stopPropagation()}
                     >
                       {!user ? (
                         <DropdownItem
@@ -1295,7 +1237,8 @@ const Navbar = () => {
                           <DropdownItem
                             style={{
                               fontWeight: "600",
-                              borderBottom: "1px solid rgba(0,0,0,0.08)",
+                              borderBottom:
+                                "1px solid rgba(0,0,0,0.08)",
                               cursor: "default",
                             }}
                           >
@@ -1338,7 +1281,6 @@ const Navbar = () => {
 
       {/* =================================================
           MOBILE + TABLET NAVBAR
-          COMPLETELY SEPARATE
       ================================================= */}
 
       <MobileNavbar>
@@ -1351,96 +1293,50 @@ const Navbar = () => {
             type="button"
             onClick={() => {
               setMobileOpen((prev) => !prev);
-
               setMobileProfileOpen(false);
             }}
-            whileTap={{
-              scale: 0.9,
-            }}
+            whileTap={{ scale: 0.9 }}
             aria-label={
-              mobileOpen
-                ? "Close menu"
-                : "Open menu"
+              mobileOpen ? "Close menu" : "Open menu"
             }
           >
-            {/* TOP */}
-
             <HamburgerLine
               animate={
                 mobileOpen
-                  ? {
-                      rotate: 45,
-                      y: 7,
-                    }
-                  : {
-                      rotate: 0,
-                      y: 0,
-                    }
+                  ? { rotate: 45, y: 7 }
+                  : { rotate: 0, y: 0 }
               }
-              transition={{
-                duration: 0.25,
-              }}
+              transition={{ duration: 0.25 }}
             />
 
-            {/* MIDDLE */}
-
             <HamburgerLine
               animate={
                 mobileOpen
-                  ? {
-                      opacity: 0,
-                      x: -10,
-                    }
-                  : {
-                      opacity: 1,
-                      x: 0,
-                    }
+                  ? { opacity: 0, x: -10 }
+                  : { opacity: 1, x: 0 }
               }
-              transition={{
-                duration: 0.2,
-              }}
+              transition={{ duration: 0.2 }}
             />
 
-            {/* BOTTOM */}
-
             <HamburgerLine
               animate={
                 mobileOpen
-                  ? {
-                      rotate: -45,
-                      y: -7,
-                    }
-                  : {
-                      rotate: 0,
-                      y: 0,
-                    }
+                  ? { rotate: -45, y: -7 }
+                  : { rotate: 0, y: 0 }
               }
-              transition={{
-                duration: 0.25,
-              }}
+              transition={{ duration: 0.25 }}
             />
           </HamburgerButton>
         </MobileHeader>
 
-        {/* =================================================
-            MOBILE MENU
-        ================================================= */}
+        {/* MOBILE MENU */}
 
         <AnimatePresence>
           {mobileOpen && (
             <MobileMenu
-              initial={{
-                opacity: 0,
-                y: -15,
-              }}
-              animate={{
-                opacity: 1,
-                y: 0,
-              }}
-              exit={{
-                opacity: 0,
-                y: -15,
-              }}
+              initial={{ opacity: 0, y: -15 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, y: -15 }}
               transition={{
                 duration: 0.28,
                 ease: "easeOut",
@@ -1449,12 +1345,8 @@ const Navbar = () => {
               {/* HOME */}
 
               <MobileNavLink
-                whileTap={{
-                  scale: 0.98,
-                }}
-                onClick={() =>
-                  handleMobileScroll("#home")
-                }
+                whileTap={{ scale: 0.98 }}
+                onClick={() => handleMobileScroll("#home")}
               >
                 Home
               </MobileNavLink>
@@ -1462,12 +1354,8 @@ const Navbar = () => {
               {/* ABOUT */}
 
               <MobileNavLink
-                whileTap={{
-                  scale: 0.98,
-                }}
-                onClick={() =>
-                  handleMobileScroll(".about")
-                }
+                whileTap={{ scale: 0.98 }}
+                onClick={() => handleMobileScroll(".about")}
               >
                 About
               </MobileNavLink>
@@ -1475,9 +1363,7 @@ const Navbar = () => {
               {/* NEW ARRIVAL */}
 
               <MobileNavLink
-                whileTap={{
-                  scale: 0.98,
-                }}
+                whileTap={{ scale: 0.98 }}
                 onClick={() =>
                   handleMobileScroll(".new-arrival")
                 }
@@ -1488,12 +1374,9 @@ const Navbar = () => {
               {/* WISHLIST */}
 
               <MobileNavLink
-                whileTap={{
-                  scale: 0.98,
-                }}
+                whileTap={{ scale: 0.98 }}
                 onClick={() => {
                   navigate(user ? "/wishlist" : "/auth");
-
                   closeMobileMenu();
                 }}
               >
@@ -1509,12 +1392,9 @@ const Navbar = () => {
               {/* CART */}
 
               <MobileNavLink
-                whileTap={{
-                  scale: 0.98,
-                }}
+                whileTap={{ scale: 0.98 }}
                 onClick={() => {
                   navigate(user ? "/cart" : "/auth");
-
                   closeMobileMenu();
                 }}
               >
@@ -1531,12 +1411,9 @@ const Navbar = () => {
 
               <MobileAction
                 type="button"
-                whileTap={{
-                  scale: 0.98,
-                }}
+                whileTap={{ scale: 0.98 }}
                 onClick={() => {
                   setMobileSearchOpen(true);
-
                   closeMobileMenu();
                 }}
               >
@@ -1548,13 +1425,9 @@ const Navbar = () => {
               <MobileProfileWrapper>
                 <MobileAction
                   type="button"
-                  whileTap={{
-                    scale: 0.98,
-                  }}
+                  whileTap={{ scale: 0.98 }}
                   onClick={() =>
-                    setMobileProfileOpen(
-                      (prev) => !prev
-                    )
+                    setMobileProfileOpen((prev) => !prev)
                   }
                 >
                   Profile
@@ -1565,9 +1438,7 @@ const Navbar = () => {
                       fontSize: "16px",
                     }}
                   >
-                    {mobileProfileOpen
-                      ? "−"
-                      : "+"}
+                    {mobileProfileOpen ? "−" : "+"}
                   </span>
                 </MobileAction>
 
@@ -1589,15 +1460,14 @@ const Navbar = () => {
                         height: 0,
                         y: -5,
                       }}
-                      transition={{
-                        duration: 0.25,
-                      }}
+                      transition={{ duration: 0.25 }}
                     >
-
                       {!user ? (
                         <MobileDropdownItem
                           onClick={() =>
-                            handleMobileProfileItem("Login / Signup")
+                            handleMobileProfileItem(
+                              "Login / Signup"
+                            )
                           }
                         >
                           Login / Signup
@@ -1607,7 +1477,8 @@ const Navbar = () => {
                           <MobileDropdownItem
                             style={{
                               fontWeight: "600",
-                              borderBottom: "1px solid rgba(0,0,0,0.08)",
+                              borderBottom:
+                                "1px solid rgba(0,0,0,0.08)",
                               cursor: "default",
                             }}
                           >
@@ -1655,37 +1526,19 @@ const Navbar = () => {
       <AnimatePresence>
         {openSearch && (
           <SearchOverlay
-            initial={{
-              opacity: 0,
-            }}
-            animate={{
-              opacity: 1,
-            }}
-            exit={{
-              opacity: 0,
-            }}
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
             onClick={closeDesktopSearch}
           >
             <SearchStrip
-              initial={{
-                y: -100,
-              }}
-              animate={{
-                y: 0,
-              }}
-              exit={{
-                y: -100,
-              }}
-              transition={{
-                duration: 0.35,
-              }}
-              onClick={(e) =>
-                e.stopPropagation()
-              }
+              initial={{ y: -100 }}
+              animate={{ y: 0 }}
+              exit={{ y: -100 }}
+              transition={{ duration: 0.35 }}
+              onClick={(e) => e.stopPropagation()}
             >
-              <SearchStripIcon>
-                ⌕
-              </SearchStripIcon>
+              <SearchStripIcon>⌕</SearchStripIcon>
 
               <SearchInput
                 autoFocus
@@ -1695,6 +1548,7 @@ const Navbar = () => {
                 onChange={(e) =>
                   setSearchText(e.target.value)
                 }
+                onKeyDown={handleSearchKeyDown}
               />
 
               <CloseButton
@@ -1704,6 +1558,8 @@ const Navbar = () => {
                 ✕
               </CloseButton>
             </SearchStrip>
+
+            {renderSearchResults()}
           </SearchOverlay>
         )}
       </AnimatePresence>
@@ -1715,38 +1571,22 @@ const Navbar = () => {
       <AnimatePresence>
         {mobileSearchOpen && (
           <MobileSearchOverlay
-            initial={{
-              opacity: 0,
-            }}
-            animate={{
-              opacity: 1,
-            }}
-            exit={{
-              opacity: 0,
-            }}
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
             onClick={closeMobileSearch}
           >
             <MobileSearchStrip
-              initial={{
-                y: -100,
-              }}
-              animate={{
-                y: 0,
-              }}
-              exit={{
-                y: -100,
-              }}
+              initial={{ y: -100 }}
+              animate={{ y: 0 }}
+              exit={{ y: -100 }}
               transition={{
                 duration: 0.35,
                 ease: "easeOut",
               }}
-              onClick={(e) =>
-                e.stopPropagation()
-              }
+              onClick={(e) => e.stopPropagation()}
             >
-              <MobileSearchIcon>
-                ⌕
-              </MobileSearchIcon>
+              <MobileSearchIcon>⌕</MobileSearchIcon>
 
               <MobileSearchInput
                 autoFocus
@@ -1756,6 +1596,7 @@ const Navbar = () => {
                 onChange={(e) =>
                   setSearchText(e.target.value)
                 }
+                onKeyDown={handleSearchKeyDown}
               />
 
               <MobileCloseButton
@@ -1765,6 +1606,8 @@ const Navbar = () => {
                 ✕
               </MobileCloseButton>
             </MobileSearchStrip>
+
+            {renderSearchResults()}
           </MobileSearchOverlay>
         )}
       </AnimatePresence>

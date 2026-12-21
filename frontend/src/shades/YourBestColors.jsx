@@ -39,12 +39,16 @@ const Header = styled.div`
     font-family: "Kaushan Script";
     font-size: ${(props) => props.theme.fontxxxl};
     font-weight: 400;
-    margin-bottom: 1rem;
+    color: #ffffff;
+    margin: 0 0 2rem;
+    line-height: 1.3;
   }
 
   p {
     font-size: ${(props) => props.theme.fontmd};
-    opacity: 0.8;
+    color: #ffffff;
+    opacity: 0.9;
+    margin-top: 1.5rem;
   }
 
   @media (max-width: 64em) {
@@ -96,6 +100,7 @@ const ColorsTitle = styled.h2`
   text-align: center;
   font-size: ${(props) => props.theme.fontxl};
   font-weight: 500;
+  color: #ffffff;
   margin-bottom: 2rem;
 
   @media (max-width: 48em) {
@@ -164,9 +169,14 @@ const CollectionsTitle = styled.div`
   margin-bottom: 2rem;
 
   h2 {
-    font-size: ${(props) => props.theme.fontxl};
-    font-weight: 500;
-  }
+  font-size: ${(props) => props.theme.fontxl};
+  font-weight: 500;
+  color: #ffffff;
+}
+
+button {
+  color: #ffffff;
+}
 
   button {
     border: none;

@@ -331,15 +331,14 @@ const Item = styled(motion.div)`
   cursor: pointer;
 
 
-  img {
-    width: 100%;
-
-    height: auto;
-
-    cursor: pointer;
-
-    display: block;
-  }
+img {
+  width: 100%;
+  height: 500px;
+  object-fit: cover;
+  object-position: center;
+  cursor: pointer;
+  display: block;
+}
 
 
   h1 {
@@ -349,7 +348,7 @@ const Item = styled(motion.div)`
 
     cursor: pointer;
 
-    margin-top: 0.8rem;
+    margin-top: 1.5rem;
 
     color:
       ${(props) => props.theme.text};
@@ -362,7 +361,7 @@ const Item = styled(motion.div)`
     font-size:
       ${(props) => props.theme.fontsm};
 
-    margin-top: 0.3rem;
+    margin-top: 1.5rem;
 
     color:
       ${(props) => props.theme.text};

@@ -52,22 +52,33 @@ const Breadcrumb = styled.div`
 
 const Header = styled.div`
   display: flex;
-  align-items: flex-end;
+  align-items: center;
   justify-content: space-between;
   gap: 1rem;
   margin-bottom: 2rem;
 
+  > div {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+  }
+
   h1 {
     margin: 0;
+    padding: 0;
     font-size: clamp(2rem, 4vw, 3.2rem);
     font-weight: 500;
     letter-spacing: -0.02em;
+    line-height: 1.2;
+    color: ${TEAL};
   }
 
   p {
-    margin: 0.45rem 0 0;
+    margin: 0.7rem 0 0;
+    padding: 0;
     color: ${MUTED};
     font-size: 0.85rem;
+    line-height: 1.5;
   }
 
   @media (max-width: 600px) {

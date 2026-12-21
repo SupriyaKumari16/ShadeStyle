@@ -10,6 +10,7 @@ export const getProducts = async (req, res) => {
       category,
       color,
       size,
+      search,
     } = req.query;
 
     let query = `
@@ -87,6 +88,21 @@ export const getProducts = async (req, res) => {
       values.push(size);
       paramIndex++;
     }
+
+    // Search products by name, category, collection and color
+if (search?.trim()) {
+  query += `
+    AND (
+      name ILIKE $${paramIndex}
+      OR category ILIKE $${paramIndex}
+      OR collection_type ILIKE $${paramIndex}
+      OR color ILIKE $${paramIndex}
+    )
+  `;
+
+  values.push(`%${search.trim()}%`);
+  paramIndex++;
+}
 
     // Newest products first
     query += ` ORDER BY created_at DESC`;
