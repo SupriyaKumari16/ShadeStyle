@@ -10,7 +10,7 @@ import { getProductImage } from "../utils/productImages";
 
 // API CONFIGURATION
 const API_BASE_URL = (
-  import.meta.env.VITE_API_URL || "http://localhost:5000/api"
+  import.meta.env.VITE_API_URL || "http://https://shadestyle.onrender.com/api"
 ).replace(/\/+$/, "");
 
 const API_URL = `${API_BASE_URL}/style-agent/chat`;
