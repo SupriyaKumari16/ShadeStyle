@@ -4,7 +4,7 @@ import styled from "styled-components";
 import { useNavigate } from "react-router-dom";
 import Form from "./Form";
 
-const API_URL = "http://https://shadestyle.onrender.com/api/addresses";
+const API_URL = "https://shadestyle.onrender.com/api/addresses";
 
 const AddressPage = ({ onClose }) => {
   const navigate = useNavigate();

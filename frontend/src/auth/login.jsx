@@ -26,7 +26,7 @@ const Login = ({ onSwitch }) => {
 
     try {
       const response = await fetch(
-        "http://https://shadestyle.onrender.com/api/auth/login",
+        "https://shadestyle.onrender.com/api/auth/login",
         {
           method: "POST",
           headers: {

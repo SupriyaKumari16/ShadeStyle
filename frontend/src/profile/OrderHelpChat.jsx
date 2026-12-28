@@ -3,7 +3,7 @@ import { useNavigate, useParams } from "react-router-dom";
 import styled from "styled-components";
 import { getProductImages } from "../utils/productImages";
 
-const API = "http://https://shadestyle.onrender.com/api/order-chat";
+const API = "https://shadestyle.onrender.com/api/order-chat";
 const INACTIVITY_LIMIT = 30 * 60 * 1000;
 
 const OrderHelpChat = () => {

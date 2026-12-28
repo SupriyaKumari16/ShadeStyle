@@ -786,7 +786,7 @@ const Navbar = () => {
         setSearchError("");
 
         const API_URL =
-          import.meta.env.VITE_API_URL || "http://https://shadestyle.onrender.com";
+          import.meta.env.VITE_API_URL || "https://shadestyle.onrender.com";
 
         const response = await fetch(
           `${API_URL}/api/products?search=${encodeURIComponent(query)}`,

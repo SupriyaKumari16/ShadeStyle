@@ -8,7 +8,7 @@ import {
 } from "react";
 
 const WishlistContext = createContext(null);
-const API_URL = "http://https://shadestyle.onrender.com/api/wishlist";
+const API_URL = "https://shadestyle.onrender.com/api/wishlist";
 
 export const WishlistProvider = ({ children }) => {
   const [wishlist, setWishlist] = useState([]);

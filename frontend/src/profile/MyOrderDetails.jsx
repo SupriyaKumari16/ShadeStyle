@@ -30,7 +30,7 @@ const MyOrderDetails = () => {
         setError("");
 
         const response = await fetch(
-          `http://https://shadestyle.onrender.com/api/orders/${id}`,
+          `https://shadestyle.onrender.com/api/orders/${id}`,
           {
             method: "GET",
             headers: {

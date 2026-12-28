@@ -988,7 +988,7 @@ const selectedColor =
           /* API */
           const response =
             await fetch(
-              `http://https://shadestyle.onrender.com/api/products?${params.toString()}`
+              `https://shadestyle.onrender.com/api/products?${params.toString()}`
             );
           if (
             !response.ok

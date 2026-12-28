@@ -4,7 +4,7 @@ import { useNavigate, useParams } from "react-router-dom";
 import styled from "styled-components";
 import { getProductImages } from "../utils/productImages";
 
-const API_URL = "http://https://shadestyle.onrender.com/api";
+const API_URL = "https://shadestyle.onrender.com/api";
 
 const OrderUpdates = () => {
   const navigate = useNavigate();

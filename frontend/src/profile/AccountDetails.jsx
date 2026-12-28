@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import Form from "./Form";
 
-const API_BASE = "http://https://shadestyle.onrender.com/api";
+const API_BASE = "https://shadestyle.onrender.com/api";
 
 const AccountDetails = ({ onClose }) => {
   const [formData, setFormData] = useState(null);

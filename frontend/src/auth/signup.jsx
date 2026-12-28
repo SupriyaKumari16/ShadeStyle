@@ -32,7 +32,7 @@ const Signup = ({ onSwitch }) => {
 
     try {
       const response = await fetch(
-        "http://https://shadestyle.onrender.com/api/auth/signup",
+        "https://shadestyle.onrender.com/api/auth/signup",
         {
           method: "POST",
           headers: {
