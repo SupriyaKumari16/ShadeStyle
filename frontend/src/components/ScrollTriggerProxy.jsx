@@ -1,3 +1,4 @@
+
 import { gsap } from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { useEffect } from "react";
@@ -14,9 +15,6 @@ const ScrollTriggerProxy = () => {
     }
 
     const element = scroll.el;
-
-    // Prevent old Locomotive instance from being used
-    // after React route navigation/unmount.
     let isActive = true;
 
     const handleScroll = () => {
@@ -30,25 +28,17 @@ const ScrollTriggerProxy = () => {
 
       try {
         scroll.update();
-      } catch (error) {
-        // Old Locomotive instance can already be destroyed
+      } catch {
+        // Old Locomotive instance can already be destroyed.
       }
     };
 
-    /* =========================================
-       LOCOMOTIVE → SCROLLTRIGGER
-    ========================================= */
-
+    // Locomotive -> ScrollTrigger
     scroll.on("scroll", handleScroll);
 
-    /* =========================================
-       SCROLLER PROXY
-    ========================================= */
-
+    // Scroller proxy
     ScrollTrigger.scrollerProxy(element, {
       scrollTop(value) {
-        // If this proxy belongs to an old route,
-        // never touch the destroyed Locomotive instance.
         if (!isActive) {
           return 0;
         }
@@ -63,10 +53,8 @@ const ScrollTriggerProxy = () => {
             return;
           }
 
-          return (
-            scroll?.scroll?.instance?.scroll?.y || 0
-          );
-        } catch (error) {
+          return scroll?.scroll?.instance?.scroll?.y || 0;
+        } catch {
           return 0;
         }
       },
@@ -90,24 +78,18 @@ const ScrollTriggerProxy = () => {
       handleRefresh
     );
 
-    // Clear old route scroll positions.
     ScrollTrigger.clearScrollMemory("manual");
 
-    // Refresh only after the current instance is ready.
-    requestAnimationFrame(() => {
+    const refreshFrame = requestAnimationFrame(() => {
       if (isActive) {
         ScrollTrigger.refresh();
       }
     });
 
-    /* =========================================
-       CLEANUP
-    ========================================= */
-
     return () => {
-      // VERY IMPORTANT:
-      // Make the old proxy completely inactive first.
       isActive = false;
+
+      cancelAnimationFrame(refreshFrame);
 
       scroll.off("scroll", handleScroll);
 
@@ -116,13 +98,10 @@ const ScrollTriggerProxy = () => {
         handleRefresh
       );
 
-      // Kill all triggers belonging to the old page.
       ScrollTrigger.getAll().forEach((trigger) => {
         trigger.kill();
       });
 
-      // Prevent ScrollTrigger from restoring
-      // the previous route's scroll position.
       ScrollTrigger.clearScrollMemory("manual");
     };
   }, [scroll]);

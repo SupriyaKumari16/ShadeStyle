@@ -1,5 +1,5 @@
 import { motion, AnimatePresence } from "framer-motion";
-import React, { useEffect, useState } from "react";
+import { useEffect, useState } from "react";
 import { useLocomotiveScroll } from "react-locomotive-scroll";
 import { Link, useNavigate } from "react-router-dom";
 import styled from "styled-components";
@@ -264,11 +264,15 @@ const SearchResultsPanel = styled(motion.div)`
   color: #222;
 
   @media (max-width: 600px) {
-    top: 68px;
-    left: 12px;
-    right: 12px;
-    max-height: 70vh;
-  }
+  top: 68px;
+  left: 12px;
+  right: 12px;
+  max-height: 70vh;
+}
+
+@media (max-width: 360px) {
+  top: 64px;
+}
 `;
 
 const SearchResultItem = styled.button`
@@ -771,11 +775,8 @@ const Navbar = () => {
     const query = searchText.trim();
 
     if ((!openSearch && !mobileSearchOpen) || query.length < 2) {
-      setSearchResults([]);
-      setSearchLoading(false);
-      setSearchError("");
-      return;
-    }
+  return;
+}
 
     const controller = new AbortController();
 
@@ -830,11 +831,18 @@ const Navbar = () => {
 
   /* ================= SEARCH KEYBOARD ================= */
 
-  const handleSearchKeyDown = (e) => {
-    if (e.key === "Enter" && searchResults.length > 0) {
-      handleSearchSelect(searchResults[0]);
-    }
-  };
+const handleSearchKeyDown = (e) => {
+  if (e.key === "Enter" && searchText.trim()) {
+    const query = searchText.trim();
+
+    setOpenSearch(false);
+    setMobileSearchOpen(false);
+    setSearchText("");
+    setSearchResults([]);
+
+    navigate(`/search?q=${encodeURIComponent(query)}`);
+  }
+};
 
   /* =====================================================
      DESKTOP SCROLL
@@ -1545,9 +1553,16 @@ const Navbar = () => {
                 type="text"
                 placeholder="Search products..."
                 value={searchText}
-                onChange={(e) =>
-                  setSearchText(e.target.value)
-                }
+                onChange={(e) => {
+  const value = e.target.value;
+  setSearchText(value);
+
+  if (value.trim().length < 2) {
+    setSearchResults([]);
+    setSearchLoading(false);
+    setSearchError("");
+  }
+}}
                 onKeyDown={handleSearchKeyDown}
               />
 
@@ -1593,9 +1608,16 @@ const Navbar = () => {
                 type="text"
                 placeholder="Search products..."
                 value={searchText}
-                onChange={(e) =>
-                  setSearchText(e.target.value)
-                }
+                onChange={(e) => {
+  const value = e.target.value;
+  setSearchText(value);
+
+  if (value.trim().length < 2) {
+    setSearchResults([]);
+    setSearchLoading(false);
+    setSearchError("");
+  }
+}}
                 onKeyDown={handleSearchKeyDown}
               />
 

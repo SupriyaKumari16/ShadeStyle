@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from "react";
+import { useEffect, useState } from "react";
 import { motion } from "framer-motion";
 import styled from "styled-components";
 import { useNavigate } from "react-router-dom";
@@ -19,7 +19,7 @@ const Auth = ({ showAuth, setShowAuth }) => {
   useEffect(() => {
     if (!showAuth) return;
 
-    setIsLogin(true);
+    // setIsLogin(true);
 
     const container = document.querySelector(".auth-container");
 
@@ -45,28 +45,29 @@ const Auth = ({ showAuth, setShowAuth }) => {
   // =====================================================
   // CLOSE
   // =====================================================
+const handleClose = () => {
+  const container = document.querySelector(".auth-container");
 
-  const handleClose = () => {
-    const container = document.querySelector(".auth-container");
+  if (!container) {
+    setIsLogin(true);
+    setShowAuth(false);
+    navigate("/");
+    return;
+  }
 
-    if (!container) {
+  gsap.to(container, {
+    opacity: 0,
+    scale: 0.96,
+    y: 20,
+    duration: 0.45,
+    ease: "power2.inOut",
+    onComplete: () => {
+      setIsLogin(true);
       setShowAuth(false);
       navigate("/");
-      return;
-    }
-
-    gsap.to(container, {
-      opacity: 0,
-      scale: 0.96,
-      y: 20,
-      duration: 0.45,
-      ease: "power2.inOut",
-      onComplete: () => {
-        setShowAuth(false);
-        navigate("/");
-      },
-    });
-  };
+    },
+  });
+};
 
   // =====================================================
   // LOGIN → SIGNUP
@@ -260,9 +261,9 @@ const AuthContainer = styled.div`
   ===================================================== */
 
   @media (max-width: 767px) {
-    width: calc(100vw - 20px);
-
-    height: calc(100vh - 20px);
+  width: calc(100vw - 20px);
+  height: calc(100vh - 20px);
+  height: calc(100dvh - 20px);
 
     max-height: none;
 
@@ -283,6 +284,7 @@ const AuthContainer = styled.div`
     width: calc(100vw - 16px);
 
     height: calc(100vh - 16px);
+height: calc(100dvh - 16px);
 
     border-radius: 18px;
   }

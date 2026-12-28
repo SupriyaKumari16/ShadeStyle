@@ -1,8 +1,4 @@
-import React, {
-  useEffect,
-  useMemo,
-  useState,
-} from "react";
+import { useEffect, useMemo, useState } from "react";
 import styled from "styled-components";
 import { useNavigate } from "react-router-dom";
 import { useCart } from "../context/CartContext";
@@ -90,6 +86,15 @@ const SortBox = styled.div`
   align-items: center;
   gap: 0.8rem;
   white-space: nowrap;
+
+  @media (max-width: 48em) {
+    width: 100%;
+    justify-content: space-between;
+
+    select {
+      max-width: 65%;
+    }
+  }
 
   select {
     appearance: none;

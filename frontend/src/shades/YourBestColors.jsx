@@ -9,9 +9,9 @@ import {
 } from "../../../shared/skinToneColors.js";
 
 // Collection images
-import JewelleryImage from "../assets/yourbestcolorpage/Jewellery .png";
-import TraditionalImage from "../assets/yourbestcolorpage/Traditional.png";
-import TrendyImage from "../assets/yourbestcolorpage/Trendy.png";
+import JewelleryImage from "../assets/yourbestcolorpage/Jewellery .webp";
+import TraditionalImage from "../assets/yourbestcolorpage/Traditional.webp";
+import TrendyImage from "../assets/yourbestcolorpage/Trendy.webp";
 
 /* =========================================================
    SECTION

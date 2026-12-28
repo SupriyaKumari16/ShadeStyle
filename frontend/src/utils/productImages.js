@@ -1,27 +1,29 @@
 
 const productImageFiles = import.meta.glob(
-  "../assets/products/**/*.png",
-  {
-    eager: true,
-    import: "default",
-  }
+  "../assets/products/**/*.webp",
+  { eager: true, import: "default" }
 );
 
-// Normalize filenames to handle extra spaces and uppercase/lowercase
+// Normalize filename and remove extension
 const normalizeFileName = (name) =>
   name
     .split("/")
     .pop()
+    .replace(/\.(png|webp)$/i, "")
     .replace(/\s+/g, " ")
     .trim()
     .toLowerCase();
 
-// Create image map
+// Create image map with WebP priority
 const imageMap = {};
 
 Object.entries(productImageFiles).forEach(([path, imageUrl]) => {
   const fileName = normalizeFileName(path);
-  imageMap[fileName] = imageUrl;
+  const isWebP = /\.webp$/i.test(path);
+
+  if (!imageMap[fileName] || isWebP) {
+    imageMap[fileName] = imageUrl;
+  }
 });
 
 // Get single product image
@@ -53,3 +55,4 @@ export const getProductImages = (product) => {
 
   return fallbackImage ? [fallbackImage] : [];
 };
+

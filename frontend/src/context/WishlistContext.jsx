@@ -1,9 +1,8 @@
 
-import React, {
+import {
   createContext,
   useContext,
   useEffect,
-  useMemo,
   useState,
   useCallback,
 } from "react";
@@ -50,8 +49,6 @@ export const WishlistProvider = ({ children }) => {
           response.status,
           data
         );
-
-        // Don't erase saved UI state for a temporary auth/server error.
         return false;
       }
 
@@ -70,8 +67,8 @@ export const WishlistProvider = ({ children }) => {
 
   // INITIAL LOAD
   useEffect(() => {
-    fetchWishlist();
-  }, [fetchWishlist]);
+  Promise.resolve().then(() => fetchWishlist());
+}, [fetchWishlist]);
 
   // REFRESH AFTER AUTH CHANGES
   useEffect(() => {
@@ -129,12 +126,16 @@ export const WishlistProvider = ({ children }) => {
         const data = await response.json();
 
         if (!response.ok) {
-          console.error("Add wishlist failed:", response.status, data);
+          console.error(
+            "Add wishlist failed:",
+            response.status,
+            data
+          );
+
           alert(data.message || "Failed to add product to wishlist");
           return false;
         }
 
-        // Use the latest backend state after adding.
         await fetchWishlist();
         return true;
       } catch (error) {
@@ -175,6 +176,7 @@ export const WishlistProvider = ({ children }) => {
             response.status,
             data
           );
+
           alert(data.message || "Failed to remove product");
           return false;
         }
@@ -206,27 +208,17 @@ export const WishlistProvider = ({ children }) => {
     [isInWishlist, removeFromWishlist, addToWishlist]
   );
 
-  const value = useMemo(
-    () => ({
-      wishlist,
-      wishlistCount: wishlist.length,
-      loading,
-      isInWishlist,
-      addToWishlist,
-      removeFromWishlist,
-      toggleWishlist,
-      fetchWishlist,
-    }),
-    [
-      wishlist,
-      loading,
-      isInWishlist,
-      addToWishlist,
-      removeFromWishlist,
-      toggleWishlist,
-      fetchWishlist,
-    ]
-  );
+  // CONTEXT VALUE
+  const value = {
+    wishlist,
+    wishlistCount: wishlist.length,
+    loading,
+    isInWishlist,
+    addToWishlist,
+    removeFromWishlist,
+    toggleWishlist,
+    fetchWishlist,
+  };
 
   return (
     <WishlistContext.Provider value={value}>
@@ -235,6 +227,7 @@ export const WishlistProvider = ({ children }) => {
   );
 };
 
+// eslint-disable-next-line react-refresh/only-export-components
 export const useWishlist = () => {
   const context = useContext(WishlistContext);
 

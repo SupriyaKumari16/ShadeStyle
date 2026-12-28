@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import styled from "styled-components";
 import { useSearchParams, useNavigate } from "react-router-dom";
 import { useWishlist } from "../context/WishlistContext";
@@ -184,6 +184,15 @@ const SortBox = styled.div`
     font-family: inherit;
     cursor: pointer;
     outline: none;
+  }
+
+  @media (max-width: 48em) {
+    width: 100%;
+    justify-content: space-between;
+
+    select {
+      max-width: 65%;
+    }
   }
 `;
 
@@ -613,27 +622,24 @@ const TrendyCollection = () => {
   const [error, setError] = useState("");
   const [category, setCategory] = useState("All");
   const [selectedSize, setSelectedSize] = useState("");
-  const [selectedColor, setSelectedColor] = useState(urlColor);
+  const [colorState, setColorState] = useState({
+  urlColor,
+  selectedColor: urlColor,
+});
+
+const selectedColor =
+  colorState.urlColor === urlColor
+    ? colorState.selectedColor
+    : colors.find(
+        (color) =>
+          color.name.toLowerCase() === urlColor.toLowerCase()
+      )?.name || "";
   const [sort, setSort] = useState("recommended");
 
   const colors = useMemo(() => {
     return recommendedColors[skinTone] || recommendedColors.fair;
   }, [skinTone]);
 
-  useEffect(() => {
-    const isValidColor = colors.some(
-      (color) => color.name.toLowerCase() === urlColor.toLowerCase()
-    );
-
-    if (urlColor && isValidColor) {
-      const matchingColor = colors.find(
-        (color) => color.name.toLowerCase() === urlColor.toLowerCase()
-      );
-      setSelectedColor(matchingColor?.name || "");
-    } else {
-      setSelectedColor("");
-    }
-  }, [urlColor, colors]);
 
   const categories = ["All", "Tops", "Dresses", "Jackets", "Co-ord Sets", "Bottoms"];
   const sizes = ["XS", "S", "M", "L", "XL"];
@@ -732,12 +738,15 @@ console.log(
     navigate(`/product/${productId}`);
   };
 
-  const clearFilters = () => {
-    setCategory("All");
-    setSelectedSize("");
-    setSelectedColor("");
-    setSort("recommended");
-  };
+ const clearFilters = () => {
+  setCategory("All");
+  setSelectedSize("");
+  setColorState({
+    urlColor,
+    selectedColor: "",
+  });
+  setSort("recommended");
+};
 
   return (
     <Page>
@@ -835,10 +844,12 @@ console.log(
                   $color={color.value}
                   $active={selectedColor === color.name}
                   onClick={() =>
-                    setSelectedColor(
-                      selectedColor === color.name ? "" : color.name
-                    )
-                  }
+  setColorState({
+    urlColor,
+    selectedColor:
+      selectedColor === color.name ? "" : color.name,
+  })
+}
                 />
               ))}
             </ColorList>

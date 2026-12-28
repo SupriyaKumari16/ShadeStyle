@@ -1,7 +1,7 @@
 import { motion } from "framer-motion";
 import { gsap } from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
-import React, {
+import {
   useLayoutEffect,
   useRef,
 } from "react";
@@ -10,14 +10,14 @@ import { useNavigate } from "react-router-dom";
 
 import styled from "styled-components";
 
-import img1 from "../assets/images/colortone/Fair.png";
-import img2 from "../assets/images/colortone/Light.png";
-import img3 from "../assets/images/colortone/Medium.png";
-import img4 from "../assets/images/colortone/Olive.png";
-import img5 from "../assets/images/colortone/Tan.png";
-import img6 from "../assets/images/colortone/Dusky.png";
-import img7 from "../assets/images/colortone/DeepBrown.png";
-import img8 from "../assets/images/colortone/DeepDark.png";
+import img1 from "../assets/images/colortone/Fair.webp";
+import img2 from "../assets/images/colortone/Light.webp";
+import img3 from "../assets/images/colortone/Medium.webp";
+import img4 from "../assets/images/colortone/Olive.webp";
+import img5 from "../assets/images/colortone/Tan.webp";
+import img6 from "../assets/images/colortone/Dusky.webp";
+import img7 from "../assets/images/colortone/DeepBrown.webp";
+import img8 from "../assets/images/colortone/DeepDark.webp";
 
 
 /* =====================================================

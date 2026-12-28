@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from "react";
+import { useEffect, useState } from "react";
 import styled from "styled-components";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import { useCart } from "../context/CartContext";
@@ -356,14 +356,22 @@ const SortBox = styled.div`
   gap: 0.8rem;
   white-space: nowrap;
   color: ${DARK_TEAL};
+
+  @media (max-width: 48em) {
+    width: 100%;
+    justify-content: space-between;
+
+    select {
+      max-width: 65%;
+    }
+  }
+
   select {
     appearance: none;
-    border:
-      1px solid ${BORDER};
+    border: 1px solid ${BORDER};
     background: ${IVORY};
     color: ${DARK_TEAL};
-    padding:
-      0.9rem 2.8rem 0.9rem 1rem;
+    padding: 0.9rem 2.8rem 0.9rem 1rem;
     border-radius: 0.8rem;
     font-family: inherit;
     cursor: pointer;
@@ -891,17 +899,18 @@ const TraditionalCollection = () => {
     So Lavender automatically
     becomes selected.
   */
-  const [selectedColor, setSelectedColor] =
-    useState(urlColor);
+  const [colorState, setColorState] = useState({
+  urlColor,
+  selectedColor: urlColor,
+});
+
+const selectedColor =
+  colorState.urlColor === urlColor
+    ? colorState.selectedColor
+    : urlColor;
   const [sort, setSort] =
     useState("recommended");
-  // const [wishlist, setWishlist] =
-  //   useState([]);
-  useEffect(() => {
-    setSelectedColor(
-      urlColor
-    );
-  }, [urlColor]);
+
   const categories = [
     "All",
     "Sarees",
@@ -1052,13 +1061,14 @@ const TraditionalCollection = () => {
         }
       };
     fetchProducts();
-  }, [
-    skinTone,
-    category,
-    selectedSize,
-    selectedColor,
-    sort,
-  ]);
+ }, [
+  skinTone,
+  category,
+  selectedSize,
+  selectedColor,
+  sort,
+  colors,
+]);
   // const toggleWishlist =
   //   (id) => {
   //     setWishlist(
@@ -1086,7 +1096,10 @@ const TraditionalCollection = () => {
          Clear All should remove the selected
          color too.
       */
-      setSelectedColor("");
+     setColorState({
+  urlColor,
+  selectedColor: "",
+});
       setSort(
         "recommended"
       );
@@ -1291,13 +1304,14 @@ const TraditionalCollection = () => {
                       color.name
                     }
                     onClick={() =>
-                      setSelectedColor(
-                        selectedColor ===
-                        color.name
-                          ? ""
-                          : color.name
-                      )
-                    }
+  setColorState({
+    urlColor,
+    selectedColor:
+      selectedColor === color.name
+        ? ""
+        : color.name,
+  })
+}
                   />
                 )
               )}

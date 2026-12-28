@@ -1,5 +1,4 @@
-
-import React, { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import styled from "styled-components";
 import { getProductImages } from "../utils/productImages";
@@ -18,35 +17,33 @@ const OrderHelpChat = () => {
   const [sending, setSending] = useState(false);
   const [error, setError] = useState("");
   const [sessionExpired, setSessionExpired] = useState(false);
-  const [sessionId, setSessionId] = useState(null);
+
 
   const bottomRef = useRef(null);
   const inactivityTimer = useRef(null);
 
   const token = localStorage.getItem("token");
-
-  // CLEAR INACTIVITY TIMER
-  const clearInactivityTimer = () => {
-    if (inactivityTimer.current) {
-      clearTimeout(inactivityTimer.current);
-      inactivityTimer.current = null;
-    }
-  };
+const clearInactivityTimer = useCallback(() => {
+  if (inactivityTimer.current) {
+    clearTimeout(inactivityTimer.current);
+    inactivityTimer.current = null;
+  }
+}, []);
 
   // START 30-MINUTE INACTIVITY TIMER
-  const startInactivityTimer = () => {
-    clearInactivityTimer();
+const startInactivityTimer = useCallback(() => {
+  clearInactivityTimer();
 
-    inactivityTimer.current = setTimeout(() => {
-      setSessionExpired(true);
-      setMessage("");
-    }, INACTIVITY_LIMIT);
-  };
+  inactivityTimer.current = setTimeout(() => {
+    setSessionExpired(true);
+    setMessage("");
+  }, INACTIVITY_LIMIT);
+}, [clearInactivityTimer]);
 
   // CLEANUP TIMER
-  useEffect(() => {
-    return () => clearInactivityTimer();
-  }, []);
+useEffect(() => {
+  return () => clearInactivityTimer();
+}, [clearInactivityTimer]);
 
   // LOAD PRODUCT AND CHAT HISTORY
   useEffect(() => {
@@ -79,7 +76,6 @@ const OrderHelpChat = () => {
 
         setProduct(data.product);
         setMessages(data.messages || []);
-        setSessionId(data.session.id);
         setSessionExpired(false);
 
         startInactivityTimer();
@@ -90,10 +86,17 @@ const OrderHelpChat = () => {
       }
     };
 
-    fetchChat();
+  fetchChat();
 
-    return () => clearInactivityTimer();
-  }, [id, itemId, navigate, token]);
+return () => clearInactivityTimer();
+}, [
+  id,
+  itemId,
+  navigate,
+  token,
+  startInactivityTimer,
+  clearInactivityTimer,
+]);
 
   // SCROLL TO LATEST MESSAGE
   useEffect(() => {
@@ -136,9 +139,6 @@ const OrderHelpChat = () => {
       }
 
       // Update session if backend created a fresh one
-      if (data.sessionId) {
-        setSessionId(data.sessionId);
-      }
 
       setMessages((previous) => [
         ...previous,
@@ -183,7 +183,7 @@ const OrderHelpChat = () => {
         );
       }
 
-      setSessionId(data.session.id);
+      
       setProduct(data.product);
       setMessages(data.messages || []);
       setMessage("");
@@ -474,6 +474,7 @@ const ChatWrapper = styled.div`
 
   @media (max-width: 600px) {
     height: calc(100vh - 30px);
+height: calc(100dvh - 30px);
     min-height: 0;
   }
 `;

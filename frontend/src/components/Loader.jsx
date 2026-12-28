@@ -1,21 +1,15 @@
-import { motion } from 'framer-motion';
-import React from 'react';
-import styled from 'styled-components';
+
+import { motion } from "framer-motion";
+import styled from "styled-components";
 
 const Container = styled(motion.div)`
-  position: absolute;
-  top: 0;
-  left: 0;
-  right: 0;
-  bottom: 0;
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  min-height: 100vh;
+  min-height: 100dvh;
 
-  touch-action: none;
-  overflow: hidden;
-
-  width: 100vw;
-  height: 100vh;
-
-  z-index: 6;
+  z-index: 9999;
 
   display: flex;
   flex-direction: column;
@@ -24,26 +18,33 @@ const Container = styled(motion.div)`
 
   background-color: black;
 
-  width: 100%;
-
-  @media (max-width: 48em) {
-    svg {
-      width: 20vw;
-    }
-  }
+  overflow: hidden;
+  touch-action: none;
 
   svg {
-    width: 10vw;
-
+    width: clamp(65px, 10vw, 140px);
     height: auto;
     overflow: visible;
     stroke-linejoin: round;
     stroke-linecap: round;
+    flex-shrink: 0;
 
     g {
       path {
         stroke: #fff;
       }
+    }
+  }
+
+  @media (max-width: 48em) {
+    svg {
+      width: clamp(65px, 20vw, 110px);
+    }
+  }
+
+  @media (max-width: 30em) {
+    svg {
+      width: 70px;
     }
   }
 `;
@@ -60,7 +61,7 @@ const pathVariants = {
 
     transition: {
       duration: 2,
-      ease: 'easeInOut',
+      ease: "easeInOut",
     },
   },
 };
@@ -76,8 +77,8 @@ const textVariants = {
     transition: {
       duration: 1,
       repeat: Infinity,
-      repeatType: 'reverse',
-      ease: 'easeInOut',
+      repeatType: "reverse",
+      ease: "easeInOut",
     },
   },
 };
@@ -86,6 +87,7 @@ const Text = styled(motion.span)`
   font-size: ${(props) => props.theme.fontxl};
   color: ${(props) => props.theme.text};
   padding-top: 0.5rem;
+  text-align: center;
 
   @media (max-width: 48em) {
     font-size: ${(props) => props.theme.fontlg};
@@ -96,19 +98,17 @@ const Loader = () => {
   return (
     <Container
       initial={{ y: 0, opacity: 1 }}
-      exit={{ y: '100%', opacity: 0 }}
+      exit={{ y: "100%", opacity: 0 }}
       transition={{ duration: 2 }}
     >
-      {/* SHOPPING BAG */}
-
       <svg
         xmlns="http://www.w3.org/2000/svg"
         viewBox="0 0 64 64"
         fill="none"
+        aria-label="ShadeStyles loading animation"
+        role="img"
       >
         <g>
-          {/* BAG BODY */}
-
           <motion.path
             variants={pathVariants}
             initial="hidden"
@@ -117,8 +117,6 @@ const Loader = () => {
             stroke="#fff"
             strokeWidth="2"
           />
-
-          {/* BAG HANDLE */}
 
           <motion.path
             variants={pathVariants}
@@ -143,3 +141,4 @@ const Loader = () => {
 };
 
 export default Loader;
+

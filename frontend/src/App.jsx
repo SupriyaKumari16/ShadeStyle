@@ -2,15 +2,17 @@
 import "locomotive-scroll/dist/locomotive-scroll.css";
 
 import { AnimatePresence } from "framer-motion";
-import { useEffect, useRef, useState } from "react";
+import { lazy, Suspense, useEffect, useRef, useState } from "react";
 import { LocomotiveScrollProvider } from "react-locomotive-scroll";
 import { Navigate, Route, Routes } from "react-router-dom";
 import { ThemeProvider } from "styled-components";
 
+// Components
 import Loader from "./components/Loader";
 import ScrollTriggerProxy from "./components/ScrollTriggerProxy";
 import SHEDIChat from "./components/SHEDIChat";
 
+// Home Sections
 import Home from "./sections/Home";
 import About from "./sections/About";
 import ColorTone from "./sections/ColorTone";
@@ -18,30 +20,33 @@ import Marquee from "./sections/Marquee";
 import NewArrival from "./sections/NewArrival";
 import Footer from "./sections/Footer";
 
-import YourBestColors from "./shades/YourBestColors";
+// Lazy-loaded pages
+const YourBestColors = lazy(() => import("./shades/YourBestColors"));
 
-import TrendyCollection from "./collections/TrendyCollection";
-import TraditionalCollection from "./collections/TraditionalCollection";
-import JewelleryCollection from "./collections/JewelleryCollection";
+const TrendyCollection = lazy(() => import("./collections/TrendyCollection"));
+const TraditionalCollection = lazy(() => import("./collections/TraditionalCollection"));
+const JewelleryCollection = lazy(() => import("./collections/JewelleryCollection"));
 
-import ProductDetail from "./pages/ProductDetail";
-import Wishlist from "./pages/Wishlist";
-import Cart from "./pages/Cart";
-import Checkout from "./pages/Checkout";
-import Payment from "./pages/Payment";
-import OrderSuccess from "./pages/OrderSuccess";
+const ProductDetail = lazy(() => import("./pages/ProductDetail"));
+const Wishlist = lazy(() => import("./pages/Wishlist"));
+const Cart = lazy(() => import("./pages/Cart"));
+const Checkout = lazy(() => import("./pages/Checkout"));
+const Payment = lazy(() => import("./pages/Payment"));
+const OrderSuccess = lazy(() => import("./pages/OrderSuccess"));
+const SearchResults = lazy(() => import("./pages/SearchResults"));
 
-import AuthPage from "./auth/Auth";
+const AuthPage = lazy(() => import("./auth/Auth"));
 
-import MyAccount from "./profile/MyAccount";
-import AccountDetails from "./profile/AccountDetails";
-import AddressPage from "./profile/AddressPage";
-import MyOrders from "./profile/MyOrders";
-import MyOrderDetails from "./profile/MyOrderDetails";
-import OrderUpdates from "./profile/OrderUpdates";
-import WriteReview from "./profile/WriteReview";
-import OrderHelpChat from "./profile/OrderHelpChat";
+const MyAccount = lazy(() => import("./profile/MyAccount"));
+const AccountDetails = lazy(() => import("./profile/AccountDetails"));
+const AddressPage = lazy(() => import("./profile/AddressPage"));
+const MyOrders = lazy(() => import("./profile/MyOrders"));
+const MyOrderDetails = lazy(() => import("./profile/MyOrderDetails"));
+const OrderUpdates = lazy(() => import("./profile/OrderUpdates"));
+const WriteReview = lazy(() => import("./profile/WriteReview"));
+const OrderHelpChat = lazy(() => import("./profile/OrderHelpChat"));
 
+// Styles
 import GlobalStyles from "./styles/GlobalStyles";
 import { dark } from "./styles/Themes";
 
@@ -51,7 +56,7 @@ import { dark } from "./styles/Themes";
 
 function MainWebsite() {
   const containerRef = useRef(null);
-  const [Loaded, setLoaded] = useState(false);
+  const [loaded, setLoaded] = useState(false);
 
   useEffect(() => {
     const timer = setTimeout(() => {
@@ -75,26 +80,25 @@ function MainWebsite() {
       watch={[]}
       containerRef={containerRef}
     >
+      {/* LOADER */}
       <AnimatePresence mode="wait">
-        {!Loaded && <Loader />}
+        {!loaded && <Loader />}
       </AnimatePresence>
 
+      {/* HOME PAGE - MOUNTS BEHIND LOADER */}
       <main
         className="App"
         data-scroll-container
         ref={containerRef}
       >
-        {Loaded && (
-          <>
-            <ScrollTriggerProxy />
-            <Home />
-            <About />
-            <ColorTone />
-            <Marquee />
-            <NewArrival />
-            <Footer />
-          </>
-        )}
+        <ScrollTriggerProxy />
+
+        <Home />
+        <About />
+        <ColorTone />
+        <Marquee />
+        <NewArrival />
+        <Footer />
       </main>
     </LocomotiveScrollProvider>
   );
@@ -106,10 +110,10 @@ function MainWebsite() {
 
 function App() {
   return (
-    <>
+    <ThemeProvider theme={dark}>
       <GlobalStyles />
 
-      <ThemeProvider theme={dark}>
+      <Suspense fallback={null}>
         <Routes>
           {/* HOME */}
           <Route path="/" element={<MainWebsite />} />
@@ -158,14 +162,20 @@ function App() {
           <Route path="/cart" element={<Cart />} />
           <Route path="/checkout" element={<Checkout />} />
           <Route path="/payment" element={<Payment />} />
-          <Route path="/order-success" element={<OrderSuccess />} />
+
+          <Route
+            path="/order-success"
+            element={<OrderSuccess />}
+          />
 
           {/* ACCOUNT */}
           <Route path="/account" element={<MyAccount />} />
+
           <Route
             path="/account/details"
             element={<AccountDetails />}
           />
+
           <Route
             path="/account/addresses"
             element={<AddressPage />}
@@ -173,21 +183,31 @@ function App() {
 
           {/* MY ORDERS */}
           <Route path="/orders" element={<MyOrders />} />
+
           <Route
             path="/orders/:id"
             element={<MyOrderDetails />}
           />
+
           <Route
-  path="/orders/:id/help/:itemId"
-  element={<OrderHelpChat />}
-/>
+            path="/orders/:id/help/:itemId"
+            element={<OrderHelpChat />}
+          />
+
           <Route
             path="/orders/:id/updates"
             element={<OrderUpdates />}
           />
+
           <Route
             path="/orders/:id/review"
             element={<WriteReview />}
+          />
+
+          {/* SEARCH */}
+          <Route
+            path="/search"
+            element={<SearchResults />}
           />
 
           {/* FALLBACK */}
@@ -196,12 +216,18 @@ function App() {
             element={<Navigate to="/" replace />}
           />
         </Routes>
+      </Suspense>
 
-        {/* GLOBAL SHEDI AI ASSISTANT */}
-        <SHEDIChat />
-      </ThemeProvider>
-    </>
+      {/* GLOBAL SHEDI AI ASSISTANT */}
+      <SHEDIChat />
+    </ThemeProvider>
   );
 }
 
 export default App;
+
+
+
+
+
+

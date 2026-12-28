@@ -1,9 +1,9 @@
-import React from "react";
+
 import styled from "styled-components";
 
-import img1 from "../assets/images/model1.jpg";
-import img2 from "../assets/images/model2.jpg";
-import img3 from "../assets/images/model3.jpg";
+import img1 from "../assets/images/model1-optimized.webp";
+import img2 from "../assets/images/model2-optimized.webp";
+import img3 from "../assets/images/model3-optimized.webp";
 
 const Section = styled.section`
   min-height: 100vh;

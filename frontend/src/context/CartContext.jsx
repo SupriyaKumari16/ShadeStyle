@@ -1,85 +1,80 @@
-import React, {
-  createContext,
-  useContext,
-  useEffect,
-  useMemo,
-  useState,
-} from "react";
+import { createContext, useContext, useEffect, useCallback, useState } from "react";
 
 const CartContext = createContext(null);
 
 const API_URL = "http://localhost:5000/api/cart";
 const OLD_STORAGE_KEY = "shadestyle_cart";
+const getToken = () => {
+  return localStorage.getItem("token");
+};
 
 export const CartProvider = ({ children }) => {
   const [cart, setCart] = useState([]);
   const [loading, setLoading] = useState(false);
 
   // Get logged-in user's token
-  const getToken = () => {
-    return localStorage.getItem("token");
-  };
+  // const getToken = () => {
+  //   return localStorage.getItem("token");
+  // };
 
   // Fetch cart from PostgreSQL
-  const fetchCart = async () => {
-    const token = getToken();
+const fetchCart = useCallback(async () => {
+  const token = getToken();
 
-    if (!token) {
+  if (!token) {
+    setCart([]);
+    return;
+  }
+
+  try {
+    setLoading(true);
+
+    const response = await fetch(API_URL, {
+      method: "GET",
+      headers: {
+        Authorization: `Bearer ${token}`,
+      },
+    });
+
+    const data = await response.json();
+
+    if (!response.ok) {
+      console.error("Failed to fetch cart:", data);
       setCart([]);
       return;
     }
 
-    try {
-      setLoading(true);
-
-      const response = await fetch(API_URL, {
-        method: "GET",
-        headers: {
-          Authorization: `Bearer ${token}`,
-        },
-      });
-
-      const data = await response.json();
-
-      if (!response.ok) {
-        console.error("Failed to fetch cart:", data);
-        setCart([]);
-        return;
-      }
-
-      setCart(data.cart || []);
-    } catch (error) {
-      console.error("Fetch cart error:", error);
-      setCart([]);
-    } finally {
-      setLoading(false);
-    }
-  };
+    setCart(data.cart || []);
+  } catch (error) {
+    console.error("Fetch cart error:", error);
+    setCart([]);
+  } finally {
+    setLoading(false);
+  }
+}, []);
 
   // Load cart when app starts
-  useEffect(() => {
-    // Remove old localStorage cart.
-    // Cart is now user-specific and stored in PostgreSQL.
-    localStorage.removeItem(OLD_STORAGE_KEY);
+useEffect(() => {
+  localStorage.removeItem(OLD_STORAGE_KEY);
 
+  // Run after the effect completes.
+  Promise.resolve().then(() => {
     fetchCart();
-  }, []);
+  });
+}, [fetchCart]);
 
   // Reload cart after login/logout
-  useEffect(() => {
-    const handleAuthChange = () => {
-      fetchCart();
-    };
+ useEffect(() => {
+  const handleAuthChange = () => {
+    fetchCart();
+  };
 
-    window.addEventListener("authChange", handleAuthChange);
+  window.addEventListener("authChange", handleAuthChange);
 
-    return () => {
-      window.removeEventListener(
-        "authChange",
-        handleAuthChange
-      );
-    };
-  }, []);
+  return () => {
+    window.removeEventListener("authChange", handleAuthChange);
+  };
+}, [fetchCart]);
 
   const getProductId = (product) => {
     return product?._id || product?.id;
@@ -511,27 +506,19 @@ export const CartProvider = ({ children }) => {
     );
   };
 
-  const value = useMemo(
-    () => ({
-      cart,
-      cartCount,
-      cartTotal,
-      loading,
-      isInCart,
-      addToCart,
-      removeFromCart,
-      increaseQuantity,
-      decreaseQuantity,
-      clearCart,
-      fetchCart,
-    }),
-    [
-      cart,
-      cartCount,
-      cartTotal,
-      loading,
-    ]
-  );
+const value = {
+  cart,
+  cartCount,
+  cartTotal,
+  loading,
+  isInCart,
+  addToCart,
+  removeFromCart,
+  increaseQuantity,
+  decreaseQuantity,
+  clearCart,
+  fetchCart,
+};
 
   return (
     <CartContext.Provider value={value}>
@@ -540,6 +527,7 @@ export const CartProvider = ({ children }) => {
   );
 };
 
+// eslint-disable-next-line react-refresh/only-export-components
 export const useCart = () => {
   const context = useContext(CartContext);
 

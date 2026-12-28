@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from "react";
+import { useEffect, useState } from "react";
 import Form from "./Form";
 
 const API_BASE = "http://localhost:5000/api";

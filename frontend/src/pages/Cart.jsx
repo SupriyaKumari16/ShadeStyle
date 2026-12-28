@@ -1,4 +1,3 @@
-import React from "react";
 import { useNavigate } from "react-router-dom";
 import styled from "styled-components";
 import { useCart } from "../context/CartContext";
@@ -9,7 +8,7 @@ const IVORY = "#F8F5EC";
 const DARK_TEAL = "#123F3D";
 const MUTED_TEAL = "#55716D";
 const BORDER = "rgba(18, 63, 61, 0.12)";
-const ACCENT = "#D99A78";
+// const ACCENT = "#D99A78";
 
 const Page = styled.main`
   min-height: 100vh;

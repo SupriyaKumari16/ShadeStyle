@@ -1,5 +1,4 @@
-
-import React, { useEffect, useState } from "react";
+import { useEffect, useState } from "react";
 import { motion } from "framer-motion";
 import styled from "styled-components";
 
@@ -30,22 +29,24 @@ const Form = ({
   const [pincodeMessage, setPincodeMessage] = useState("");
 
   // LOAD DEFAULT VALUES
-  useEffect(() => {
-    if (defaultValues) {
-      setFormData({
-        name: defaultValues.name || "",
-        mobile: defaultValues.mobile || "",
-        pincode: defaultValues.pincode || "",
-        locality: defaultValues.locality || "",
-        address: defaultValues.address || "",
-        city: defaultValues.city || "",
-        state: defaultValues.state || "",
-        landmark: defaultValues.landmark || "",
-        altPhone: defaultValues.altPhone || "",
-        type: defaultValues.type || "Home",
-      });
-    }
-  }, [defaultValues]);
+useEffect(() => {
+  if (!defaultValues) return;
+
+  Promise.resolve().then(() => {
+    setFormData({
+      name: defaultValues.name || "",
+      mobile: defaultValues.mobile || "",
+      pincode: defaultValues.pincode || "",
+      locality: defaultValues.locality || "",
+      address: defaultValues.address || "",
+      city: defaultValues.city || "",
+      state: defaultValues.state || "",
+      landmark: defaultValues.landmark || "",
+      altPhone: defaultValues.altPhone || "",
+      type: defaultValues.type || "Home",
+    });
+  });
+}, [defaultValues]);
 
   // HANDLE INPUT CHANGES
   const handleChange = (e) => {
@@ -92,11 +93,9 @@ const Form = ({
   useEffect(() => {
     const pincode = formData.pincode;
 
-    if (pincode.length !== 6) {
-      setPincodeStatus("idle");
-      setPincodeMessage("");
-      return;
-    }
+if (pincode.length !== 6) {
+  return;
+}
 
     const controller = new AbortController();
 
@@ -515,7 +514,8 @@ const Overlay = styled(motion.div)`
   inset: 0;
 
   width: 100vw;
-  height: 100vh;
+ height: 100vh;
+height: 100dvh;
 
   background: rgba(8, 44, 44, 0.35);
 
@@ -547,7 +547,8 @@ const ModalBox = styled(motion.div)`
   width: 95%;
   max-width: 420px;
 
-  max-height: 92vh;
+ max-height: 92vh;
+max-height: 92dvh;
   overflow-y: auto;
 
   background: ${({ theme }) =>
@@ -577,6 +578,7 @@ const ModalBox = styled(motion.div)`
     padding: 26px 22px;
     border-radius: 17px;
     max-height: 90vh;
+    max-height: 90dvh;
   }
 
   @media (max-width: 400px) {

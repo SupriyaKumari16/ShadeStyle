@@ -1,51 +1,43 @@
+
 import { motion } from "framer-motion";
-import React from "react";
 import styled from "styled-components";
 
 import MainVideo from "../assets/video/fashion.mp4";
+import OptimizedVideo from "../assets/video/fashion-optimized.webm";
 
 const VideoContainer = styled.section`
   width: 100%;
   height: 100vh;
   position: relative;
   overflow: hidden;
+  background-color: #000;
+
+  @media (max-width: 48em) {
+    height: 100vh;
+    height: 100svh;
+  }
 
   video {
     width: 100%;
     height: 100vh;
     object-fit: cover;
     display: block;
-
-    /* =========================
-       EXISTING DESKTOP
-       ========================= */
+    background-color: #000;
 
     @media (max-width: 48em) {
       height: 100svh;
       object-position: center 10%;
     }
 
-    /* =========================
-       TABLET
-       ========================= */
-
     @media (min-width: 48.01em) and (max-width: 64em) {
       height: 100svh;
       object-position: center center;
     }
 
-    /* =========================
-       MOBILE
-       ========================= */
-
     @media (max-width: 30em) {
       height: 100svh;
       object-position: center 50%;
     }
-
-    /* =========================
-       SMALL PHONES
-       ========================= */
 
     @media (max-width: 23.5em) {
       height: 100svh;
@@ -60,7 +52,6 @@ const DarkOverlay = styled.div`
   left: 0;
   right: 0;
   bottom: 0;
-
   z-index: 1;
 
   background-color: ${(props) =>
@@ -69,7 +60,6 @@ const DarkOverlay = styled.div`
 
 const Title = styled(motion.div)`
   position: absolute;
-
   top: 0;
   left: 0;
   right: 0;
@@ -79,7 +69,6 @@ const Title = styled(motion.div)`
 
   display: flex;
   flex-direction: column;
-
   justify-content: center;
   align-items: center;
 
@@ -92,70 +81,55 @@ const Title = styled(motion.div)`
   }
 
   h1 {
-  font-family: "Kaushan Script";
-  font-size: ${(props) => props.theme.fontBig};
-  color: #ffffff;
-  margin: 0;
-  line-height: 1.1;
-  text-shadow: 1px 1px 1px
-    ${(props) => props.theme.body};
+    font-family: "Kaushan Script";
+    font-size: ${(props) => props.theme.fontBig};
+    color: #ffffff;
+    margin: 0;
+    line-height: 1.1;
+    text-shadow: 1px 1px 1px
+      ${(props) => props.theme.body};
 
-  @media (min-width: 48.01em) and (max-width: 64em) {
-    font-size: clamp(6rem, 13vw, 9rem);
-  }
+    @media (min-width: 48.01em) and (max-width: 64em) {
+      font-size: clamp(6rem, 13vw, 9rem);
+    }
 
-  @media (max-width: 48em) {
-    font-size: clamp(4.5rem, 16vw, 7rem);
-  }
+    @media (max-width: 48em) {
+      font-size: clamp(4.5rem, 16vw, 7rem);
+    }
 
-  @media (max-width: 30em) {
-    font-size: clamp(3.8rem, 15vw, 5.5rem);
-  }
+    @media (max-width: 30em) {
+      font-size: clamp(3.8rem, 15vw, 5.5rem);
+    }
 
-  @media (max-width: 23.5em) {
-    font-size: clamp(3.2rem, 14.5vw, 4.8rem);
+    @media (max-width: 23.5em) {
+      font-size: clamp(3.2rem, 14.5vw, 4.8rem);
+    }
   }
-}
 
   h2 {
     font-size: ${(props) => props.theme.fontlg};
-
     font-family: "Sirin Stencil";
-
     font-weight: 500;
 
     text-shadow: 1px 1px 1px
       ${(props) => props.theme.body};
 
-    margin: 0 auto;
-
     text-transform: capitalize;
     color: #ffffff;
-margin: 1rem 0 0;
-line-height: 1.4;
-align-self: center;
 
-    /* =========================
-       TABLET
-       ========================= */
+    margin: 1rem 0 0;
+    line-height: 1.4;
+    align-self: center;
 
     @media (min-width: 48.01em) and (max-width: 64em) {
       font-size: 1.1rem;
       margin-top: 0.5rem;
     }
 
-    /* =========================
-       MOBILE
-       ========================= */
-
     @media (max-width: 48em) {
       font-size: 1rem;
       margin-top: 0.25rem;
     }
-
-    /* =========================
-       SMALL PHONES
-       ========================= */
 
     @media (max-width: 30em) {
       font-size: 0.85rem;
@@ -168,17 +142,9 @@ align-self: center;
     }
   }
 
-  /* =========================
-     TABLET TITLE
-     ========================= */
-
   @media (min-width: 48.01em) and (max-width: 64em) {
     padding: 0 2rem;
   }
-
-  /* =========================
-     MOBILE TITLE
-     ========================= */
 
   @media (max-width: 48em) {
     padding: 0 1rem;
@@ -188,10 +154,6 @@ align-self: center;
       justify-content: center;
     }
   }
-
-  /* =========================
-     SMALL PHONE TITLE
-     ========================= */
 
   @media (max-width: 30em) {
     padding: 0 0.5rem;
@@ -210,7 +172,6 @@ const container = {
 
   show: {
     opacity: 1,
-
     transition: {
       delayChildren: 5,
       staggerChildren: 0.3,
@@ -228,7 +189,7 @@ const item = {
   },
 };
 
-const CoverVideo = () => {
+const CoverVideo = ({ onVideoReady }) => {
   return (
     <VideoContainer data-scroll>
       <DarkOverlay />
@@ -239,99 +200,20 @@ const CoverVideo = () => {
         animate="show"
       >
         <div>
-          <motion.h1
-            variants={item}
-            data-scroll
-            data-scroll-delay="0.13"
-            data-scroll-speed="4"
-          >
-            S
-          </motion.h1>
-
-          <motion.h1
-            variants={item}
-            data-scroll
-            data-scroll-delay="0.09"
-            data-scroll-speed="4"
-          >
-            h
-          </motion.h1>
-
-          <motion.h1
-            variants={item}
-            data-scroll
-            data-scroll-delay="0.06"
-            data-scroll-speed="4"
-          >
-            a
-          </motion.h1>
-
-          <motion.h1
-            variants={item}
-            data-scroll
-            data-scroll-delay="0.04"
-            data-scroll-speed="4"
-          >
-            d
-          </motion.h1>
-
-          <motion.h1
-            variants={item}
-            data-scroll
-            data-scroll-delay="0.03"
-            data-scroll-speed="4"
-          >
-            e
-          </motion.h1>
-
-          <motion.h1
-            variants={item}
-            data-scroll
-            data-scroll-delay="0.02"
-            data-scroll-speed="4"
-          >
-            S
-          </motion.h1>
-
-          <motion.h1
-            variants={item}
-            data-scroll
-            data-scroll-delay="0.01"
-            data-scroll-speed="4"
-          >
-            t
-          </motion.h1>
-
-          <motion.h1
-            variants={item}
-            data-scroll
-            data-scroll-delay="0.01"
-            data-scroll-speed="4"
-          >
-            y
-          </motion.h1>
-
-          <motion.h1
-            variants={item}
-            data-scroll
-            data-scroll-delay="0.01"
-            data-scroll-speed="4"
-          >
-            l
-          </motion.h1>
-
-          <motion.h1
-            variants={item}
-            data-scroll
-            data-scroll-delay="0.01"
-            data-scroll-speed="4"
-          >
-            e
-          </motion.h1>
+          {"ShadeStyle".split("").map((letter, index) => (
+            <motion.h1
+              key={`${letter}-${index}`}
+              variants={item}
+              data-scroll
+              data-scroll-delay="0.13"
+              data-scroll-speed="4"
+            >
+              {letter}
+            </motion.h1>
+          ))}
         </div>
 
         <motion.h2
-          
           variants={item}
           data-scroll
           data-scroll-delay="0.04"
@@ -342,15 +224,30 @@ const CoverVideo = () => {
       </Title>
 
       <video
-        src={MainVideo}
-        type="video/mp4"
         autoPlay
         muted
         loop
         playsInline
-      />
+        preload="auto"
+        onCanPlay={onVideoReady}
+        style={{
+          backgroundColor: "#000",
+        }}
+      >
+        <source
+          src={OptimizedVideo}
+          type="video/webm"
+        />
+
+        <source
+          src={MainVideo}
+          type="video/mp4"
+        />
+      </video>
     </VideoContainer>
   );
 };
 
 export default CoverVideo;
+
+

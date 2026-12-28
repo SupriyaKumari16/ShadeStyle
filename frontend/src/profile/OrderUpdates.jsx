@@ -1,5 +1,4 @@
-
-import React, { useEffect, useState } from "react";
+import { useEffect, useState } from "react";
 import { motion } from "framer-motion";
 import { useNavigate, useParams } from "react-router-dom";
 import styled from "styled-components";
@@ -110,7 +109,7 @@ const OrderUpdates = () => {
 
   const quantity = Number(firstItem.quantity || 1);
 
-  const price = Number(firstItem.price || 0);
+  
 
   const totalAmount = Number(
     order.totalAmount ??
@@ -219,8 +218,6 @@ const OrderUpdates = () => {
   const currentStep = steps.findIndex(
     (step) => step.status === status
   );
-
-  const isNormalStatus = currentStep !== -1;
 
   const timeline = isCancelled
     ? [

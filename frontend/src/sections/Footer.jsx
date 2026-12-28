@@ -1,5 +1,4 @@
 import { motion } from "framer-motion";
-import React from "react";
 import { useLocomotiveScroll } from "react-locomotive-scroll";
 import styled from "styled-components";
 
