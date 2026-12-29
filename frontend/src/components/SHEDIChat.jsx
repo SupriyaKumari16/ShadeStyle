@@ -7,11 +7,7 @@ import { AnimatePresence, motion } from "framer-motion";
 import { useCart } from "../context/CartContext";
 import { useWishlist } from "../context/WishlistContext";
 import { getProductImage } from "../utils/productImages";
-
-// API CONFIGURATION
-const API_BASE_URL = (
-  import.meta.env.VITE_API_URL || "http://localhost:5000/api"
-).replace(/\/+$/, "");
+import API_BASE_URL from "../config/api";
 
 const API_URL = `${API_BASE_URL}/api/style-agent/chat`;
 

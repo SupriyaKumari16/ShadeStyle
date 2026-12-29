@@ -4,6 +4,7 @@ import { useWishlist } from "../context/WishlistContext";
 import { useCart } from "../context/CartContext";
 import styled from "styled-components";
 import { getProductImages } from "../utils/productImages";
+import API_BASE_URL from "../config/api";
 
 const BG = "#EAF2EC";
 const IVORY = "#F8F5EC";
@@ -695,7 +696,7 @@ const ProductDetail = () => {
         setError("");
 
         const response = await fetch(
-          `http://localhost:5000/api/products/${id}`
+          `${API_BASE_URL}/api/products/${id}`
         );
 
         const data = await response.json();

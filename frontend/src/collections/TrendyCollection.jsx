@@ -6,7 +6,7 @@ import { useCart } from "../context/CartContext";
 import { getProductImage } from "../utils/productImages";
 
 
-
+import API_BASE_URL from "../config/api";
 
 const recommendedColors = {
   fair: [
@@ -670,7 +670,7 @@ const selectedColor =
         }
 
         const response = await fetch(
-          `http://localhost:5000/api/products?${params.toString()}`
+         `${API_BASE_URL}/api/products?${params.toString()}`
         );
 
         if (!response.ok) {

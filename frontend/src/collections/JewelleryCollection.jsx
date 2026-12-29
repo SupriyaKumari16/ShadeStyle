@@ -4,6 +4,7 @@ import { useNavigate } from "react-router-dom";
 import { useCart } from "../context/CartContext";
 import { getProductImage } from "../utils/productImages";
 import { useWishlist } from "../context/WishlistContext";
+import API_BASE_URL from "../config/api";
 
 const PAGE_BG = "#EAF2EC";
 const IVORY = "#F8F5EC";
@@ -568,7 +569,7 @@ const { isInWishlist, toggleWishlist } = useWishlist();
         }
 
         const response = await fetch(
-          `http://localhost:5000/api/products?${params.toString()}`
+         `${API_BASE_URL}/api/products?${params.toString()}`
         );
 
         const data =

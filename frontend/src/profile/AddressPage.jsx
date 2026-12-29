@@ -3,8 +3,9 @@ import { motion, AnimatePresence } from "framer-motion";
 import styled from "styled-components";
 import { useNavigate } from "react-router-dom";
 import Form from "./Form";
+import API_BASE_URL from "../config/api";
 
-const API_URL = "http://localhost:5000/api/addresses";
+const API_URL = `${API_BASE_URL}/api/addresses`;
 
 const AddressPage = ({ onClose }) => {
   const navigate = useNavigate();

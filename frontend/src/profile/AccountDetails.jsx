@@ -1,7 +1,8 @@
 import { useEffect, useState } from "react";
 import Form from "./Form";
+import API_BASE_URL from "../config/api";
 
-const API_BASE = "http://localhost:5000/api";
+const API_BASE = `${API_BASE_URL}/api`;
 
 const AccountDetails = ({ onClose }) => {
   const [formData, setFormData] = useState(null);

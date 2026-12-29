@@ -7,6 +7,7 @@ import styled from "styled-components";
 import { useWishlist } from "../context/WishlistContext";
 import { useCart } from "../context/CartContext";
 import { getProductImage } from "../utils/productImages";
+import API_BASE_URL from "../config/api";
 
 /* =========================================================
    DESKTOP NAVBAR
@@ -785,13 +786,10 @@ const Navbar = () => {
         setSearchLoading(true);
         setSearchError("");
 
-        const API_URL =
-          import.meta.env.VITE_API_URL || "http://localhost:5000";
-
         const response = await fetch(
-          `${API_URL}/api/products?search=${encodeURIComponent(query)}`,
-          { signal: controller.signal }
-        );
+  `${API_BASE_URL}/api/products?search=${encodeURIComponent(query)}`,
+  { signal: controller.signal }
+);
 
         if (!response.ok) {
           throw new Error("Unable to search products");

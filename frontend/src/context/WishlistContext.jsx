@@ -6,9 +6,9 @@ import {
   useState,
   useCallback,
 } from "react";
-
+import API_BASE_URL from "../config/api";
 const WishlistContext = createContext(null);
-const API_URL = "http://localhost:5000/api/wishlist";
+ const API_URL = `${API_BASE_URL}/api/wishlist`;
 
 export const WishlistProvider = ({ children }) => {
   const [wishlist, setWishlist] = useState([]);

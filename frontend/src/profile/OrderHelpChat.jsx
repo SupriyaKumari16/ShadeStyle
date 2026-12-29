@@ -2,8 +2,10 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import styled from "styled-components";
 import { getProductImages } from "../utils/productImages";
+import API_BASE_URL from "../config/api";
 
-const API = "http://localhost:5000/api/order-chat";
+
+const API = `${API_BASE_URL}/api/order-chat`;
 const INACTIVITY_LIMIT = 30 * 60 * 1000;
 
 const OrderHelpChat = () => {

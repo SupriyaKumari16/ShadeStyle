@@ -3,8 +3,9 @@ import { motion } from "framer-motion";
 import { useNavigate, useParams } from "react-router-dom";
 import styled from "styled-components";
 import { getProductImages } from "../utils/productImages";
+import API_BASE_URL from "../config/api";
 
-const API_URL = "http://localhost:5000/api";
+const API_URL = `${API_BASE_URL}/api`;
 
 const OrderUpdates = () => {
   const navigate = useNavigate();

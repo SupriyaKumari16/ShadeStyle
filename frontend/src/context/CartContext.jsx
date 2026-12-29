@@ -1,8 +1,8 @@
 import { createContext, useContext, useEffect, useCallback, useState } from "react";
-
+import API_BASE_URL from "../config/api";
 const CartContext = createContext(null);
 
-const API_URL = "http://localhost:5000/api/cart";
+const API_URL = `${API_BASE_URL}/api/cart`;
 const OLD_STORAGE_KEY = "shadestyle_cart";
 const getToken = () => {
   return localStorage.getItem("token");

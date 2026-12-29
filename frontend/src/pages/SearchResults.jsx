@@ -3,6 +3,7 @@ import { useEffect, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import styled from "styled-components";
 import { getProductImage } from "../utils/productImages";
+import API_BASE_URL from "../config/api";
 
 const Page = styled.div`
   min-height: 100vh;
@@ -131,13 +132,10 @@ const SearchResults = () => {
         setLoading(true);
         setError("");
 
-        const API_URL =
-          import.meta.env.VITE_API_URL || "http://localhost:5000";
-
-        const response = await fetch(
-          `${API_URL}/api/products?search=${encodeURIComponent(searchQuery)}`,
-          { signal: controller.signal }
-        );
+       const response = await fetch(
+  `${API_BASE_URL}/api/products?search=${encodeURIComponent(searchQuery)}`,
+  { signal: controller.signal }
+);
 
         if (!response.ok) {
           throw new Error("Failed to fetch products");

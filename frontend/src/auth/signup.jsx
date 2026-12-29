@@ -3,6 +3,7 @@ import { motion } from "framer-motion";
 import styled from "styled-components";
 
 import signupImage from "../assets/signup/simple.webp";
+import API_BASE_URL from "../config/api";
 
 const Signup = ({ onSwitch }) => {
   const [showPassword, setShowPassword] = useState(false);
@@ -32,7 +33,7 @@ const Signup = ({ onSwitch }) => {
 
     try {
       const response = await fetch(
-        "http://localhost:5000/api/auth/signup",
+        `${API_BASE_URL}/api/auth/signup`,
         {
           method: "POST",
           headers: {

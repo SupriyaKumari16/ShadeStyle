@@ -4,6 +4,7 @@ import { motion } from "framer-motion";
 import { useNavigate, useParams } from "react-router-dom";
 import styled from "styled-components";
 import { getProductImages } from "../utils/productImages";
+import API_BASE_URL from "../config/api";
 
 const MyOrderDetails = () => {
   const navigate = useNavigate();
@@ -29,15 +30,15 @@ const MyOrderDetails = () => {
         setLoading(true);
         setError("");
 
-        const response = await fetch(
-          `http://localhost:5000/api/orders/${id}`,
-          {
-            method: "GET",
-            headers: {
-              Authorization: `Bearer ${token}`,
-            },
-          }
-        );
+const response = await fetch(
+  `${API_BASE_URL}/api/orders/${id}`,
+  {
+    method: "GET",
+    headers: {
+      Authorization: `Bearer ${token}`,
+    },
+  }
+);
 
         const data = await response.json();
 
