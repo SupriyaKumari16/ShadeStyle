@@ -10,10 +10,10 @@ import { getProductImage } from "../utils/productImages";
 
 // API CONFIGURATION
 const API_BASE_URL = (
-  import.meta.env.VITE_API_URL || "https://shadestyle.onrender.com/api"
+  import.meta.env.VITE_API_URL || "http://localhost:5000/api"
 ).replace(/\/+$/, "");
 
-const API_URL = `${API_BASE_URL}/style-agent/chat`;
+const API_URL = `${API_BASE_URL}/api/style-agent/chat`;
 
 const SHEDI_STORAGE_KEY = "shedi_chat_session";
 

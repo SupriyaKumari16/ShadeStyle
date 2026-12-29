@@ -2,7 +2,7 @@ import { createContext, useContext, useEffect, useCallback, useState } from "rea
 
 const CartContext = createContext(null);
 
-const API_URL = "https://shadestyle.onrender.com/api/cart";
+const API_URL = "http://localhost:5000/api/cart";
 const OLD_STORAGE_KEY = "shadestyle_cart";
 const getToken = () => {
   return localStorage.getItem("token");

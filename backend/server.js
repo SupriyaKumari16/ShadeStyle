@@ -32,6 +32,7 @@ const app = express();
 const allowedOrigins = [
   "http://localhost:5173",
   "http://localhost:4173",
+  "http://localhost:8080",
   "https://shade-style.vercel.app",
 ];
 
@@ -125,11 +126,11 @@ const startServer = async () => {
   try {
     await connectDB();
 
-    app.listen(PORT, () => {
-      console.log(
-        `Server running on http://localhost:${PORT}`
-      );
-    });
+app.listen(PORT, "0.0.0.0", () => {
+  console.log(
+    `Server running on port ${PORT}`
+  );
+});
   } catch (error) {
     console.error("Server startup failed:", error);
     process.exit(1);
